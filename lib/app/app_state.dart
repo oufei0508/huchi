@@ -157,12 +157,21 @@ class AppState extends ChangeNotifier {
     aiAnalysisId: aiAnalysisId,
   );
 
+  /// The food saved for a scanned product code, if any.
+  FoodPreset? presetByBarcode(String code) {
+    for (final p in _presets) {
+      if (p.barcode == code) return p;
+    }
+    return null;
+  }
+
   /// Saves a new entry. With [remember] the food library learns it: an
   /// existing preset gets its usage bumped, an unknown food becomes a preset.
-  Future<void> addEntry(FoodEntry entry, {bool remember = true}) async {
+  /// [barcode] is remembered on that preset so the next scan finds it.
+  Future<void> addEntry(FoodEntry entry, {bool remember = true, String? barcode}) async {
     var e = entry;
     if (remember) {
-      final presetId = await _rememberPreset(e);
+      final presetId = await _rememberPreset(e, barcode: barcode);
       e = FoodEntry(
         id: e.id,
         meta: e.meta,
@@ -181,7 +190,7 @@ class AppState extends ChangeNotifier {
     await load();
   }
 
-  Future<String> _rememberPreset(FoodEntry e) async {
+  Future<String> _rememberPreset(FoodEntry e, {String? barcode}) async {
     final t = now().toUtc();
     FoodPreset? match;
     for (final p in _presets) {
@@ -199,6 +208,7 @@ class AppState extends ChangeNotifier {
         match.copyWith(
           usageCount: match.usageCount + 1,
           lastUsedAt: t,
+          barcode: match.barcode ?? barcode,
           meta: match.meta.touched(t),
         ),
       );
@@ -213,6 +223,7 @@ class AppState extends ChangeNotifier {
       nutrition: e.nutrition,
       usageCount: 1,
       lastUsedAt: t,
+      barcode: barcode,
     );
     await store.foodPresets.upsert(preset);
     return preset.id;

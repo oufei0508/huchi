@@ -3,10 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../../app/app_state.dart';
 import '../../core/models/records.dart';
+import '../../core/services/barcode_lookup.dart';
 import '../../core/services/calculations.dart';
 import '../../core/services/day_boundary.dart';
+import '../../core/services/file_io.dart';
 import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
+import 'barcode_scan.dart';
 
 /// Values a new entry can be pre-filled with (copy one entry, AI draft…).
 class FoodPrefill {
@@ -82,6 +85,10 @@ class _FoodEntryFormState extends State<FoodEntryForm> {
   bool _remember = true;
   bool _saving = false;
   String? _presetId;
+
+  /// Barcode of the product being entered; saved on the food preset.
+  String? _barcode;
+  bool _lookingUp = false;
 
   /// Reference serving for proportional scaling when the amount changes.
   Nutrition? _base;
@@ -177,6 +184,46 @@ class _FoodEntryFormState extends State<FoodEntryForm> {
     );
   }
 
+  /// Scan (or type) a barcode: a food saved before is used directly,
+  /// otherwise Open Food Facts is asked. Nothing is saved until 儲存.
+  Future<void> _scanBarcode() async {
+    final code = await askBarcode(context, camera: context.read<FileIo>().canTakePhoto);
+    if (code == null || !mounted) return;
+    final known = _state.presetByBarcode(code);
+    if (known != null) {
+      _usePreset(known);
+      showMessage(context, '已帶入你之前存的「${known.name}」');
+      return;
+    }
+    setState(() => _lookingUp = true);
+    try {
+      final p = await context.read<BarcodeLookup>().find(code);
+      if (!mounted) return;
+      if (p == null) {
+        setState(() {
+          _barcode = code;
+          _presetId = null;
+        });
+        showMessage(
+          context,
+          '食品資料庫裡沒有這個條碼（$code）。請手動輸入或用 AI 讀營養標示；存檔後下次掃描就會記得。',
+        );
+        return;
+      }
+      setState(() {
+        _barcode = code;
+        _presetId = null;
+        _fill(p.name, p.amount, p.unit, p.nutrition);
+      });
+      showMessage(context, '已從 Open Food Facts 帶入，請核對包裝上的營養標示');
+      _amountFocus.requestFocus();
+    } on BarcodeLookupException catch (e) {
+      if (mounted) showMessage(context, e.message);
+    } finally {
+      if (mounted) setState(() => _lookingUp = false);
+    }
+  }
+
   void _useRecent(FoodEntry e) {
     setState(() {
       _presetId = e.presetId;
@@ -268,6 +315,7 @@ class _FoodEntryFormState extends State<FoodEntryForm> {
             eatenAt: at,
           ),
           remember: _remember,
+          barcode: _barcode,
         );
       }
       if (mounted) Navigator.pop(context, true);
@@ -354,9 +402,24 @@ class _FoodEntryFormState extends State<FoodEntryForm> {
               controller: _name,
               autofocus: !_isEdit && widget.prefill == null,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 labelText: '食物名稱',
                 hintText: '輸入「雞胸」可從食品庫帶入',
+                suffixIcon: _isEdit
+                    ? null
+                    : _lookingUp
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        tooltip: '掃條碼',
+                        onPressed: _scanBarcode,
+                        icon: const Icon(Icons.qr_code_scanner),
+                      ),
               ),
               validator: (v) => Validation.name(v, label: '食物名稱'),
               onChanged: (_) => setState(() => _presetId = null),

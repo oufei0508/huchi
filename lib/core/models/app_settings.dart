@@ -1,6 +1,7 @@
 import '../services/goal_linker.dart';
 import 'ai_persona.dart';
 import 'body_profile.dart';
+import 'reminders.dart';
 
 enum AppThemeMode {
   system('system', '跟隨系統'),
@@ -47,6 +48,7 @@ class AppSettings {
     this.claudeModel = '',
     this.body = const BodyProfile(),
     this.persona = AiPersona.defaults,
+    this.reminders = const Reminders(),
   });
 
   factory AppSettings.defaults(String timeZone) => AppSettings(
@@ -100,6 +102,7 @@ class AppSettings {
       claudeModel: _claudeModel(map[kClaudeModel]) ?? fallback.claudeModel,
       body: BodyProfile.fromMap(map, fallback.body),
       persona: AiPersona.fromMap(map, fallback.persona),
+      reminders: Reminders.fromMap(map, fallback.reminders),
     );
   }
 
@@ -147,6 +150,9 @@ class AppSettings {
   /// The assistant's name, personality, avatar and the user's diet (「AI 人設」).
   final AiPersona persona;
 
+  /// Daily reminder times (phones).
+  final Reminders reminders;
+
   AppSettings copyWith({
     String? timeZone,
     int? dayCutoffMinutes,
@@ -158,6 +164,7 @@ class AppSettings {
     String? claudeModel,
     BodyProfile? body,
     AiPersona? persona,
+    Reminders? reminders,
   }) => AppSettings(
     timeZone: timeZone ?? this.timeZone,
     dayCutoffMinutes: dayCutoffMinutes ?? this.dayCutoffMinutes,
@@ -169,6 +176,7 @@ class AppSettings {
     claudeModel: claudeModel ?? this.claudeModel,
     body: body ?? this.body,
     persona: persona ?? this.persona,
+    reminders: reminders ?? this.reminders,
   );
 
   /// Doubles are written with their shortest round-trip representation, so
@@ -187,5 +195,6 @@ class AppSettings {
     kClaudeModel: claudeModel,
     ...body.toMap(),
     ...persona.toMap(),
+    ...reminders.toMap(),
   };
 }

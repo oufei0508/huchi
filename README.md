@@ -13,8 +13,8 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.12.0-D14D7E">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-136%20passed-brightgreen">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.13.0-D14D7E">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-145%20passed-brightgreen">
 </p>
 
 ---
@@ -34,6 +34,8 @@
 ### 記錄（全部離線可用）
 - **飲食**：早餐／午餐／晚餐／點心，份量與熱量、蛋白質、脂肪、碳水（選填纖維、糖、鈉）；改份量時營養依比例換算。
 - **快速輸入**：常用與最近食物一鍵帶入、食品庫自動累積、複製前一天／上一餐／單筆、補登任一天。
+- **掃條碼**：手機用相機掃包裝條碼（電腦可手動輸入），從 [Open Food Facts](https://world.openfoodfacts.org) 帶入營養；查不到時手動輸入一次，下次掃描就直接從食品庫帶入。只送出條碼號碼。
+- **定時提醒**（Android）：早餐、午餐、晚餐、量體重，各自開關與時間；通知用你設定的 AI 人設口吻。
 - **體態**：體重、體脂率；自動算 BMI 與脂肪量，同一天多筆先取平均。
 - **搜尋與篩選**：依食物名稱、備註、餐別，可跨所有日期。
 
@@ -119,7 +121,7 @@ lib/
 │   ├── me/              「我的」頁
 │   └── settings/        設定
 └── widgets/             共用元件、小狐狸
-test/                    單元與畫面測試（136 項）
+test/                    單元與畫面測試（145 項）
 integration_test/        Windows 原生流程測試
 design/fox/              小狐狸原圖、作圖需求與製作報告
 tool/                    建置、圖示、示範資料腳本

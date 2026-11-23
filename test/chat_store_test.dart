@@ -85,8 +85,8 @@ void main() {
         version: 1,
         onCreate: (db, _) async {
           for (final sql in AppDatabase.createStatements) {
-            if (AppDatabase.chatStatements.contains(sql)) continue;
-            await db.execute(sql);
+            if (AppDatabase.chatStatements.contains(sql) || sql.contains('barcode)')) continue;
+            await db.execute(sql.replaceFirst('    barcode TEXT,\n', ''));
           }
         },
       ),
@@ -96,6 +96,8 @@ void main() {
     final db = await AppDatabase.open(factory: databaseFactoryFfiNoIsolate, path: path, singleInstance: false);
     final tables = await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name='chat_messages'");
     expect(tables, hasLength(1));
+    final cols = await db.rawQuery('PRAGMA table_info(food_presets)');
+    expect(cols.map((c) => c['name']), contains('barcode'), reason: 'schema 3 adds barcodes');
     expect(await db.getVersion(), AppDatabase.schemaVersion);
     await db.close();
   });

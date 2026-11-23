@@ -15,12 +15,15 @@ val keyProps = Properties().apply {
 
 android {
     namespace = "dev.oufei.huchi"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications 23 needs compile SDK 37 (target SDK stays as Flutter sets it).
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // Required by flutter_local_notifications (java.time on older Android).
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -65,4 +68,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

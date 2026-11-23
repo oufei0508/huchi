@@ -123,7 +123,7 @@ function Package {
   # --- Source ZIP: no build output, caches, machine paths or signing secrets
   $srcStage = Join-Path $root 'build\stage-source\shiji'
   if (Test-Path (Split-Path $srcStage)) { [System.IO.Directory]::Delete((Split-Path $srcStage), $true) }
-  $exclude = @('build', '.dart_tool', '.idea', '.gradle', 'ephemeral', '.cxx', 'Pods', '.symlinks')
+  $exclude = @('build', '.dart_tool', '.idea', '.gradle', 'ephemeral', '.cxx', 'Pods', '.symlinks', '.git')
   $excludeFiles = @('local.properties', 'key.properties', '*.local.json', '*.jks', '*.keystore', '*.iml',
     '.flutter-plugins-dependencies', 'GeneratedPluginRegistrant.*', 'generated_plugin*', 'Generated.xcconfig',
     'flutter_export_environment.sh')

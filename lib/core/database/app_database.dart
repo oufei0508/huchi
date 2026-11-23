@@ -11,7 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// created_at / updated_at / deleted_at / sync_version so records can be
 /// merged across devices later. Times are UTC milliseconds since epoch.
 abstract final class AppDatabase {
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
   static const fileName = 'shiji.db';
 
   static const _meta = '''
@@ -60,6 +60,7 @@ abstract final class AppDatabase {
     usage_count INTEGER NOT NULL DEFAULT 0,
     last_used_at INTEGER,
     favorite INTEGER NOT NULL DEFAULT 0,
+    barcode TEXT,
     $_meta)''',
     '''CREATE TABLE body_metrics(
     id TEXT PRIMARY KEY NOT NULL,
@@ -86,6 +87,7 @@ abstract final class AppDatabase {
     'CREATE INDEX idx_body_metrics_measured_at ON body_metrics(measured_at)',
     'CREATE INDEX idx_food_presets_usage ON food_presets(usage_count DESC, last_used_at DESC)',
     ...chatStatements,
+    'CREATE INDEX idx_food_presets_barcode ON food_presets(barcode)',
   ];
 
   /// Schema 2: chat history (text only).
@@ -176,6 +178,11 @@ abstract final class AppDatabase {
             for (final sql in chatStatements) {
               await db.execute(sql);
             }
+          }
+          if (from < 3) {
+            // Schema 3: barcode on food presets.
+            await db.execute('ALTER TABLE food_presets ADD COLUMN barcode TEXT');
+            await db.execute('CREATE INDEX idx_food_presets_barcode ON food_presets(barcode)');
           }
         },
       ),

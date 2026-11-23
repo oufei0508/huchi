@@ -234,10 +234,18 @@ class FoodPreset {
     this.usageCount = 0,
     this.lastUsedAt,
     this.favorite = false,
+    this.barcode,
   });
+
+  /// EAN-8 / UPC-A / EAN-13 / GTIN-14 style product codes.
+  static final barcodePattern = RegExp(r'^\d{6,14}$');
 
   factory FoodPreset.fromRow(Map<String, Object?> row) {
     final r = RowReader(Tables.foodPresets, row);
+    final barcode = r.textOrNull('barcode', max: 14);
+    if (barcode != null && !barcodePattern.hasMatch(barcode)) {
+      throw const FormatException('food_presets.barcode 不是有效的條碼');
+    }
     return FoodPreset(
       id: r.id(),
       meta: RecordMeta.read(r),
@@ -248,6 +256,7 @@ class FoodPreset {
       usageCount: r.integer('usage_count'),
       lastUsedAt: r.timeOrNull('last_used_at'),
       favorite: r.flag('favorite'),
+      barcode: barcode,
     );
   }
 
@@ -263,6 +272,9 @@ class FoodPreset {
   final DateTime? lastUsedAt;
   final bool favorite;
 
+  /// Product barcode, so scanning the same package again finds this food.
+  final String? barcode;
+
   FoodPreset copyWith({
     String? name,
     double? servingAmount,
@@ -271,6 +283,7 @@ class FoodPreset {
     int? usageCount,
     DateTime? lastUsedAt,
     bool? favorite,
+    String? barcode,
     RecordMeta? meta,
   }) => FoodPreset(
     id: id,
@@ -282,6 +295,7 @@ class FoodPreset {
     usageCount: usageCount ?? this.usageCount,
     lastUsedAt: lastUsedAt ?? this.lastUsedAt,
     favorite: favorite ?? this.favorite,
+    barcode: barcode ?? this.barcode,
   );
 
   Map<String, Object?> toRow() => {
@@ -293,6 +307,7 @@ class FoodPreset {
     'usage_count': usageCount,
     'last_used_at': lastUsedAt?.toUtc().millisecondsSinceEpoch,
     'favorite': favorite ? 1 : 0,
+    'barcode': barcode,
     ...meta.toRow(),
   };
 }

@@ -16,6 +16,7 @@ import '../../widgets/fox_mascot.dart';
 import '../ai/provider_cards.dart';
 import '../cloud/cloud_section.dart';
 import '../me/me_sections.dart';
+import 'reminder_section.dart';
 import '../cloud/recovery_store.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -331,6 +332,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
               ),
+              gap,
+              const ReminderSection(),
               gap,
               SectionCard(
                 title: '每日結算',

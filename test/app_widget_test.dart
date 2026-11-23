@@ -4,6 +4,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shiji/core/services/barcode_lookup.dart';
+import 'package:http/testing.dart';
+import 'package:http/http.dart' as http;
 import 'package:shiji/app/app.dart';
 import 'package:shiji/app/app_state.dart';
 import 'package:shiji/core/models/ai_persona.dart';
@@ -157,6 +160,7 @@ class Harness {
   final claudeFake = FakeClaude();
   late ClaudeConnection claude;
   final files = FakeFileIo();
+  final List<String> barcodeRequests = [];
   final recovery = MemoryRecoveryStore();
   final now = DateTime.utc(2026, 10, 6, 4); // 12:00 Asia/Taipei
 
@@ -224,6 +228,29 @@ class Harness {
         googleAuth: google,
         cloud: FakeCloud(),
         fileIo: files,
+        barcodeLookup: BarcodeLookup(client: MockClient((r) async {
+          barcodeRequests.add(r.url.path);
+          return r.url.path.contains('4710088410217')
+              ? http.Response.bytes(
+                  utf8.encode(jsonEncode({
+                    'status': 1,
+                    'product': {
+                      'product_name_zh': '無糖豆漿',
+                      'brands': '義美',
+                      'quantity': '400 ml',
+                      'serving_quantity': 400,
+                      'nutriments': {
+                        'energy-kcal_100g': 33,
+                        'proteins_100g': 3.4,
+                        'fat_100g': 1.8,
+                        'carbohydrates_100g': 1.1,
+                      },
+                    },
+                  })),
+                  200,
+                )
+              : http.Response('{"status":0}', 404);
+        })),
       );
     });
     await tester.pumpWidget(ShijiApp(deps));
@@ -322,6 +349,39 @@ void main() {
     await tester.tap(find.text('深色'));
     await h.settle(tester);
     expect(Theme.of(tester.element(find.byType(NavigationBar))).brightness, Brightness.dark);
+  });
+
+  testWidgets('barcode: typed on desktop, looked up, saved, then found offline next time', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: desktop);
+    await tester.tap(btn('新增飲食'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('掃條碼'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, '4710088410217');
+    await tester.tap(find.text('查詢'));
+    await h.settle(tester);
+    expect(find.text('義美 無糖豆漿'), findsOneWidget);
+    expect(find.textContaining('Open Food Facts'), findsWidgets);
+    await tester.tap(find.text('儲存'));
+    await h.settle(tester);
+    final e = h.state.entries.single;
+    expect(e.amount, 400);
+    expect(e.unit, 'ml');
+    expect(e.nutrition.calories, closeTo(132, 1e-9));
+    expect(h.state.presets.single.barcode, '4710088410217');
+    expect(h.barcodeRequests, hasLength(1));
+
+    // Second time: taken from the food library, no network request.
+    await tester.tap(btn('新增飲食'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('掃條碼'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, '4710088410217');
+    await tester.tap(find.text('查詢'));
+    await h.settle(tester);
+    expect(find.textContaining('你之前存的「義美 無糖豆漿」'), findsWidgets);
+    expect(h.barcodeRequests, hasLength(1));
   });
 
   testWidgets('add weight and food from the phone, dashboard updates', (tester) async {

@@ -9,8 +9,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/database/app_database.dart';
 import '../core/models/app_settings.dart';
 import '../core/repositories/sqlite_store.dart';
+import '../core/services/barcode_lookup.dart';
 import '../core/services/device_zone.dart';
 import '../core/services/file_io.dart';
+import '../core/services/reminder_scheduler.dart';
 import '../core/services/secret_store.dart';
 import '../features/ai/ai_provider.dart';
 import '../features/ai/chatgpt_provider.dart';
@@ -38,7 +40,10 @@ class AppDependencies {
     required this.googleAuth,
     required this.cloud,
     required this.fileIo,
-  });
+    BarcodeLookup? barcodeLookup,
+    ReminderScheduler? reminderScheduler,
+  }) : barcodeLookup = barcodeLookup ?? BarcodeLookup(),
+       reminderScheduler = reminderScheduler ?? LocalNotificationScheduler();
 
   final AppState state;
   final RecoveryStore recovery;
@@ -48,6 +53,8 @@ class AppDependencies {
   final GoogleAuth googleAuth;
   final CloudBackupRepository cloud;
   final FileIo fileIo;
+  final BarcodeLookup barcodeLookup;
+  final ReminderScheduler reminderScheduler;
 
   static Future<bool> _openBrowser(Uri url) =>
       launchUrl(url, mode: LaunchMode.externalApplication);
@@ -130,6 +137,11 @@ class ShijiApp extends StatelessWidget {
       ),
       Provider<RecoveryStore>.value(value: deps.recovery),
       Provider<FileIo>.value(value: deps.fileIo),
+      Provider<BarcodeLookup>.value(value: deps.barcodeLookup),
+      ChangeNotifierProvider(
+        create: (_) => ReminderService(state: deps.state, scheduler: deps.reminderScheduler)..start(),
+        lazy: false,
+      ),
     ],
     child: Builder(
       builder: (context) {
