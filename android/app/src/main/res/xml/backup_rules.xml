@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: same rule as data_extraction_rules.xml, only the
+     record database is backed up, never the sign-in credentials. -->
+<full-backup-content>
+    <include domain="file" path="shiji.db"/>
+    <include domain="file" path="shiji.db-wal"/>
+</full-backup-content>

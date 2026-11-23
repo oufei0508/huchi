@@ -1,0 +1,468 @@
+
+import 'package:flutter/foundation.dart';
+
+import '../core/models/app_settings.dart';
+import '../core/models/records.dart';
+import '../core/repositories/repositories.dart';
+import '../core/repositories/sqlite_store.dart';
+import '../core/services/backup_service.dart';
+import '../core/services/calculations.dart';
+import '../core/services/day_boundary.dart';
+import '../features/cloud/recovery_store.dart';
+
+/// Body numbers shown on the dashboard and the trends page.
+class BodySnapshot {
+  BodySnapshot({
+    required this.weightDaily,
+    required this.fatDaily,
+    required this.today,
+    required this.heightCm,
+  });
+
+  final List<DayValue> weightDaily;
+  final List<DayValue> fatDaily;
+  final LogDay today;
+  final double? heightCm;
+
+  static DayValue? _on(List<DayValue> list, LogDay day) {
+    for (final d in list.reversed) {
+      if (d.day == day) return d;
+      if (d.day < day) break;
+    }
+    return null;
+  }
+
+  DayValue? get todayWeight => _on(weightDaily, today);
+  DayValue? get latestWeight => weightDaily.isEmpty ? null : weightDaily.last;
+  DayValue? get latestFat => fatDaily.isEmpty ? null : fatDaily.last;
+
+  WindowAverage weightAvg(int days) =>
+      TrendCalc.windowAverage(weightDaily, today, days);
+  WindowAverage fatAvg(int days) =>
+      TrendCalc.windowAverage(fatDaily, today, days);
+  WeeklyComparison get weeklyWeight => TrendCalc.weekly(weightDaily, today);
+  WeeklyComparison get weeklyFat => TrendCalc.weekly(fatDaily, today);
+  LinearTrend? weightTrend(int days) =>
+      TrendCalc.linear(weightDaily, today, days);
+
+  double? get bmi => BodyCalc.bmi(latestWeight?.value, heightCm);
+  double? get fatMass => BodyCalc.fatMass(latestWeight?.value, latestFat?.value);
+}
+
+/// Application state: an in-memory view of the local database plus every
+/// write operation the UI can trigger. All reads work offline.
+class AppState extends ChangeNotifier {
+  AppState({
+    required this.store,
+    required this.recovery,
+    required String deviceTimeZone,
+    DateTime Function()? now,
+  }) : now = now ?? DateTime.now,
+       _settings = AppSettings.defaults(deviceTimeZone),
+       backup = BackupService(store, clock: now);
+
+  final DataStore store;
+  final RecoveryStore recovery;
+  final DateTime Function() now;
+  final BackupService backup;
+
+  AppSettings _settings;
+  late DayClock _clock = DayClock.of(_settings.timeZone, _settings.dayCutoffMinutes);
+  late Profile _profile;
+  List<FoodEntry> _entries = const [];
+  List<BodyMetric> _metrics = const [];
+  List<FoodPreset> _presets = const [];
+  List<AiAnalysis> _analyses = const [];
+
+  AppSettings get settings => _settings;
+  DayClock get clock => _clock;
+  Profile get profile => _profile;
+  List<FoodEntry> get entries => _entries;
+  List<BodyMetric> get metrics => _metrics;
+
+  /// Sorted by usageCount desc, then lastUsedAt desc.
+  List<FoodPreset> get presets => _presets;
+  List<AiAnalysis> get analyses => _analyses;
+
+  LogDay get today => _clock.dayOf(now());
+
+  Future<void> load() async {
+    final fallback = AppSettings.defaults(
+      DayClock.isValidZone(_settings.timeZone) ? _settings.timeZone : 'UTC',
+    );
+    var s = await store.settings.load(fallback);
+    if (!DayClock.isValidZone(s.timeZone)) s = s.copyWith(timeZone: 'UTC');
+    _settings = s;
+    _clock = DayClock.of(s.timeZone, s.dayCutoffMinutes);
+    _profile = await store.profile.load();
+    _entries = await store.foodEntries.all();
+    _metrics = await store.bodyMetrics.all();
+    _presets = await store.foodPresets.all();
+    _analyses = await store.aiAnalyses.recent();
+    notifyListeners();
+  }
+
+  // ------------------------------------------------------------- settings
+
+  Future<void> saveSettings(AppSettings next) async {
+    await store.settings.save(next);
+    await load();
+  }
+
+  Future<void> saveProfile({required String name, required double? heightCm}) async {
+    await store.profile.save(
+      _profile.copyWith(displayName: name, heightCm: () => heightCm),
+    );
+    await load();
+  }
+
+  // ----------------------------------------------------------------- food
+
+  List<FoodEntry> entriesOn(LogDay day) =>
+      NutritionCalc.onDay(_entries, _clock, day);
+
+  DaySummary summaryOn(LogDay day) =>
+      DaySummary.of(entriesOn(day), _settings.goals);
+
+  NutritionWindow nutritionWindow({int length = 7}) =>
+      NutritionWindow.build(_entries, _clock, today, length: length);
+
+  /// Default timestamp for a new record on [day]: now for today, otherwise the
+  /// same wall-clock time on that day (back-filling).
+  DateTime defaultInstant(LogDay day) =>
+      day == today ? now().toUtc() : _clock.instantInDay(day, now());
+
+  FoodEntry newEntry({
+    required LogDay day,
+    required MealType meal,
+    required String name,
+    required double amount,
+    required String unit,
+    required Nutrition nutrition,
+    String note = '',
+    String? presetId,
+    String? aiAnalysisId,
+    DateTime? eatenAt,
+  }) => FoodEntry(
+    id: SqliteStore.newId(),
+    meta: RecordMeta.fresh(now()),
+    eatenAt: eatenAt ?? defaultInstant(day),
+    meal: meal,
+    name: name,
+    amount: amount,
+    unit: unit,
+    nutrition: nutrition,
+    note: note,
+    presetId: presetId,
+    aiAnalysisId: aiAnalysisId,
+  );
+
+  /// Saves a new entry. With [remember] the food library learns it: an
+  /// existing preset gets its usage bumped, an unknown food becomes a preset.
+  Future<void> addEntry(FoodEntry entry, {bool remember = true}) async {
+    var e = entry;
+    if (remember) {
+      final presetId = await _rememberPreset(e);
+      e = FoodEntry(
+        id: e.id,
+        meta: e.meta,
+        eatenAt: e.eatenAt,
+        meal: e.meal,
+        name: e.name,
+        amount: e.amount,
+        unit: e.unit,
+        nutrition: e.nutrition,
+        note: e.note,
+        presetId: presetId,
+        aiAnalysisId: e.aiAnalysisId,
+      );
+    }
+    await store.foodEntries.upsert(e);
+    await load();
+  }
+
+  Future<String> _rememberPreset(FoodEntry e) async {
+    final t = now().toUtc();
+    FoodPreset? match;
+    for (final p in _presets) {
+      if (p.id == e.presetId) {
+        match = p;
+        break;
+      }
+    }
+    match ??= _presets.cast<FoodPreset?>().firstWhere(
+      (p) => p!.name.trim().toLowerCase() == e.name.trim().toLowerCase(),
+      orElse: () => null,
+    );
+    if (match != null) {
+      await store.foodPresets.upsert(
+        match.copyWith(
+          usageCount: match.usageCount + 1,
+          lastUsedAt: t,
+          meta: match.meta.touched(t),
+        ),
+      );
+      return match.id;
+    }
+    final preset = FoodPreset(
+      id: SqliteStore.newId(),
+      meta: RecordMeta.fresh(t),
+      name: e.name.trim(),
+      servingAmount: e.amount,
+      servingUnit: e.unit,
+      nutrition: e.nutrition,
+      usageCount: 1,
+      lastUsedAt: t,
+    );
+    await store.foodPresets.upsert(preset);
+    return preset.id;
+  }
+
+  Future<void> updateEntry(FoodEntry entry) async {
+    await store.foodEntries.upsert(entry.copyWith(meta: entry.meta.touched(now())));
+    await load();
+  }
+
+  Future<void> deleteEntry(String id) async {
+    await store.foodEntries.softDelete(id);
+    await load();
+  }
+
+  /// Entries of the log day before [day].
+  List<FoodEntry> previousDayEntries(LogDay day) => entriesOn(day.addDays(-1));
+
+  /// The most recent meal (same log day + meal type) recorded before
+  /// [before]; this is what "copy last meal" duplicates.
+  List<FoodEntry> lastMealBefore(DateTime before) {
+    FoodEntry? last;
+    for (final e in _entries) {
+      if (e.eatenAt.isBefore(before) &&
+          (last == null || e.eatenAt.isAfter(last.eatenAt))) {
+        last = e;
+      }
+    }
+    if (last == null) return const [];
+    final day = _clock.dayOf(last.eatenAt);
+    return entriesOn(day).where((e) => e.meal == last!.meal).toList();
+  }
+
+  /// Duplicates [sources] onto [day] with new UUIDs, in one transaction.
+  /// With [meal] every copy is filed under that meal; otherwise each keeps
+  /// its own. Returns the number of entries created.
+  Future<int> copyEntries(
+    List<FoodEntry> sources,
+    LogDay day, {
+    MealType? meal,
+  }) async {
+    if (sources.isEmpty) return 0;
+    final base = defaultInstant(day);
+    final copies = [
+      for (var i = 0; i < sources.length; i++)
+        FoodEntry(
+          id: SqliteStore.newId(),
+          meta: RecordMeta.fresh(now()),
+          // Keep the original order while staying inside the target day.
+          eatenAt: base.add(Duration(milliseconds: i)),
+          meal: meal ?? sources[i].meal,
+          name: sources[i].name,
+          amount: sources[i].amount,
+          unit: sources[i].unit,
+          nutrition: sources[i].nutrition,
+          note: sources[i].note,
+          presetId: sources[i].presetId,
+        ),
+    ];
+    await store.foodEntries.insertAll(copies);
+    await load();
+    return copies.length;
+  }
+
+  /// Distinct recently eaten foods (latest first) for one-tap re-entry.
+  List<FoodEntry> recentFoods({int limit = 12}) {
+    final seen = <String>{};
+    final out = <FoodEntry>[];
+    for (final e in _entries.reversed) {
+      if (seen.add(e.name.trim().toLowerCase())) out.add(e);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  List<FoodPreset> searchPresets(String query, {bool favoritesOnly = false}) {
+    final q = query.trim().toLowerCase();
+    return _presets
+        .where(
+          (p) =>
+              (!favoritesOnly || p.favorite) &&
+              (q.isEmpty || p.name.toLowerCase().contains(q)),
+        )
+        .toList();
+  }
+
+  Future<void> savePreset(FoodPreset preset, {bool isNew = false}) async {
+    await store.foodPresets.upsert(
+      isNew ? preset : preset.copyWith(meta: preset.meta.touched(now())),
+    );
+    await load();
+  }
+
+  FoodPreset newPreset({
+    required String name,
+    required double servingAmount,
+    required String servingUnit,
+    required Nutrition nutrition,
+  }) => FoodPreset(
+    id: SqliteStore.newId(),
+    meta: RecordMeta.fresh(now()),
+    name: name,
+    servingAmount: servingAmount,
+    servingUnit: servingUnit,
+    nutrition: nutrition,
+  );
+
+  Future<void> deletePreset(String id) async {
+    await store.foodPresets.softDelete(id);
+    await load();
+  }
+
+  // ----------------------------------------------------------------- body
+
+  BodySnapshot get body => BodySnapshot(
+    weightDaily: TrendCalc.dailyMeans(_metrics, _clock, (m) => m.weightKg),
+    fatDaily: TrendCalc.dailyMeans(_metrics, _clock, (m) => m.bodyFatPct),
+    today: today,
+    heightCm: _profile.heightCm,
+  );
+
+  Future<void> addMetric({
+    required DateTime measuredAt,
+    double? weightKg,
+    double? bodyFatPct,
+    String note = '',
+    String source = 'manual',
+    String? aiAnalysisId,
+  }) async {
+    await store.bodyMetrics.upsert(
+      BodyMetric(
+        id: SqliteStore.newId(),
+        meta: RecordMeta.fresh(now()),
+        measuredAt: measuredAt.toUtc(),
+        weightKg: weightKg,
+        bodyFatPct: bodyFatPct,
+        note: note,
+        source: source,
+        aiAnalysisId: aiAnalysisId,
+      ),
+    );
+    await load();
+  }
+
+  Future<void> updateMetric(BodyMetric metric) async {
+    await store.bodyMetrics.upsert(
+      metric.copyWith(meta: metric.meta.touched(now())),
+    );
+    await load();
+  }
+
+  Future<void> deleteMetric(String id) async {
+    await store.bodyMetrics.softDelete(id);
+    await load();
+  }
+
+  // ------------------------------------------------------------------- AI
+
+  /// Records what the model returned as a draft. This never creates food or
+  /// body records; only confirmation in the UI does.
+  Future<AiAnalysis> recordAnalysis({
+    required AiKind kind,
+    required String provider,
+    required String model,
+    required String inputText,
+    required String resultJson,
+    String? imageSha256,
+  }) async {
+    final a = AiAnalysis(
+      id: SqliteStore.newId(),
+      meta: RecordMeta.fresh(now()),
+      kind: kind,
+      provider: provider,
+      model: model,
+      inputText: inputText,
+      inputImageSha256: imageSha256,
+      resultJson: resultJson,
+    );
+    await store.aiAnalyses.upsert(a);
+    _analyses = await store.aiAnalyses.recent();
+    notifyListeners();
+    return a;
+  }
+
+  Future<void> resolveAnalysis(AiAnalysis a, AiStatus status) async {
+    await store.aiAnalyses.upsert(a.withStatus(status, now()));
+    _analyses = await store.aiAnalyses.recent();
+    notifyListeners();
+  }
+
+  // ----------------------------------------------------------------- chat
+
+  Future<List<ChatMessage>> chatOn(String day) => store.chat.forDay(day);
+
+  Future<List<({String day, int count, int bytes})>> chatDays() => store.chat.days();
+
+  /// Saves one question and its answer together (a failed question is not
+  /// stored, so nothing is left half-finished).
+  Future<void> saveChatExchange({
+    required String day,
+    required String question,
+    required int photoCount,
+    required String answer,
+    required String provider,
+  }) async {
+    final t = now();
+    await store.chat.addAll([
+      ChatMessage(
+        id: SqliteStore.newId(),
+        meta: RecordMeta.fresh(t),
+        day: day,
+        fromUser: true,
+        text: question,
+        photoCount: photoCount,
+        provider: provider,
+      ),
+      ChatMessage(
+        id: SqliteStore.newId(),
+        meta: RecordMeta.fresh(t.add(const Duration(milliseconds: 1))),
+        day: day,
+        fromUser: false,
+        text: answer,
+        provider: provider,
+      ),
+    ]);
+    notifyListeners(); // lets automatic cloud sync pick it up
+  }
+
+  Future<void> deleteChatDay(String day) async {
+    await store.chat.deleteDay(day);
+    notifyListeners();
+  }
+
+  Future<void> deleteAllChats() async {
+    await store.chat.deleteAll();
+    notifyListeners();
+  }
+
+  // --------------------------------------------------------------- backup
+
+  /// Restores [bundle] over the local database. A recovery copy of the
+  /// current data is written first; if that fails nothing is replaced.
+  Future<void> restoreBackup(BackupBundle bundle) async {
+    final Uint8List current = await backup.exportBytes();
+    try {
+      await recovery.save(current);
+    } catch (e) {
+      throw BackupException('無法寫入還原前的本機復原副本，已取消還原，本機資料未變更。（$e）');
+    }
+    await backup.restore(bundle);
+    await load();
+  }
+}
