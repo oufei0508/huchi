@@ -10,6 +10,7 @@ import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fox_mascot.dart';
 import 'ai_provider.dart';
+import 'chat_text.dart';
 
 class _Msg {
   _Msg({
@@ -313,10 +314,13 @@ class _ChatPageState extends State<ChatPage> {
                                 TextButton.icon(
                                   onPressed: _busy
                                       ? null
-                                      : () => Navigator.pop(
-                                          context,
-                                          m.text.length > 500 ? m.text.substring(0, 500) : m.text,
-                                        ),
+                                      : () {
+                                          final plain = ChatText.plain(m.text);
+                                          Navigator.pop(
+                                            context,
+                                            plain.length > 500 ? plain.substring(0, 500) : plain,
+                                          );
+                                        },
                                   icon: const Icon(Icons.playlist_add, size: 18),
                                   label: const Text('拿去分析記錄'),
                                 ),
@@ -449,7 +453,7 @@ class ChatBubble extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (photoCount > 0) Text('（附 $photoCount 張照片）', style: t.textTheme.bodySmall),
-          SelectableText(text, style: t.textTheme.bodyMedium?.copyWith(height: 1.45)),
+          SelectableText.rich(ChatText.spans(text, t.textTheme.bodyMedium?.copyWith(height: 1.45))),
         ],
       ),
     );
