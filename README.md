@@ -69,11 +69,11 @@
 
 | 檔案 | 適用 |
 |---|---|
-| `狐吃-release-arm64-v8a.apk` | 近年幾乎所有 Android 手機，**不確定就裝這個** |
-| `狐吃-release-armeabi-v7a.apk` | 較舊的 32 位元 Android 手機 |
-| `狐吃-Windows.zip` | Windows 10／11，解壓縮後執行 `狐吃.exe` |
+| `huchi-<版本>-android-arm64-v8a.apk` | 近年幾乎所有 Android 手機，**不確定就裝這個** |
+| `huchi-<版本>-android-armeabi-v7a.apk` | 較舊的 32 位元 Android 手機 |
+| `huchi-<版本>-windows-x64.zip` | Windows 10／11，**整個資料夾**解壓縮後執行 `狐吃.exe` |
 
-Android：把 APK 傳到手機點開安裝（需允許「安裝未知應用程式」）。新版直接覆蓋安裝，紀錄會保留。
+Android：把 APK 傳到手機點開安裝（需允許「安裝未知應用程式」）。新版直接覆蓋安裝，紀錄會保留。每個 Release 都附 `SHA256SUMS.txt` 可核對檔案。
 
 ## 從原始碼建置
 
