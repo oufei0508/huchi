@@ -13,8 +13,8 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.11.1-D14D7E">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-132%20passed-brightgreen">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.12.0-D14D7E">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-136%20passed-brightgreen">
 </p>
 
 ---
@@ -52,6 +52,7 @@
 - **體脂報告讀取**：只讀報告上印出的數字，核對後才儲存。
 - **問小狐狸**：買鹹水雞、滷味、便當前即時問熱量與怎麼點，她知道你今天還剩多少額度；可附照片，答案可一鍵帶去分析記錄。聊天**依日期存檔、只存文字**。
 - 手機可直接拍照，照片送出前自動縮到長邊 2048 px。
+- **AI 人設**：每位使用者可以自己設定助手——名字、怎麼稱呼你、自稱、個性（嘴硬小惡魔／溫柔鼓勵／專業營養師／簡潔直接／自訂描述）、吐槽程度、回答長度、頭像（小狐狸／自己的圖片／不顯示），以及飲食偏好與限制（素食、不吃牛、控糖、過敏備註…），聊天推薦會避開不符合的食物。「不評論身材體重」「不做醫療診斷」兩條規則固定，優先於自訂個性。
 
 ### 資料與備份
 - **Google 雲端硬碟自動同步**：資料變動後自動上傳到 App 專用資料夾，保留最近 10 份，失敗會顯示原因並可重試；還原前先校驗大小與 SHA-256。
@@ -118,7 +119,7 @@ lib/
 │   ├── me/              「我的」頁
 │   └── settings/        設定
 └── widgets/             共用元件、小狐狸
-test/                    單元與畫面測試（132 項）
+test/                    單元與畫面測試（136 項）
 integration_test/        Windows 原生流程測試
 design/fox/              小狐狸原圖、作圖需求與製作報告
 tool/                    建置、圖示、示範資料腳本

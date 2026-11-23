@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../app/app_state.dart';
+import '../core/models/ai_persona.dart';
 
 /// 小狐狸's expressions.
 enum FoxMood {
@@ -48,6 +52,48 @@ class FoxLogo extends StatelessWidget {
   );
 }
 
+/// The assistant's avatar as chosen in 「AI 人設」: 小狐狸, the user's own
+/// picture, or nothing.
+class PersonaAvatar extends StatelessWidget {
+  const PersonaAvatar({super.key, this.size = 72, this.mood = FoxMood.smug});
+
+  final double size;
+  final FoxMood mood;
+
+  static AiPersona of(BuildContext context) {
+    try {
+      return context.select<AppState, AiPersona>((s) => s.settings.persona);
+    } on ProviderNotFoundException {
+      return AiPersona.defaults;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = of(context);
+    final image = p.avatarImage;
+    return switch (p.avatar) {
+      AvatarKind.none => const SizedBox.shrink(),
+      AvatarKind.image when image != null => SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: ClipOval(
+            child: Image.memory(
+              image,
+              width: size * 0.86,
+              height: size * 0.86,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, _, _) => FoxMascot(size: size, mood: mood),
+            ),
+          ),
+        ),
+      ),
+      _ => FoxMascot(size: size, mood: mood),
+    };
+  }
+}
+
 /// The mascot with a speech bubble.
 class FoxSays extends StatelessWidget {
   const FoxSays({super.key, required this.text, this.mood = FoxMood.smug, this.size = 72});
@@ -64,7 +110,7 @@ class FoxSays extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        FoxMascot(size: size, mood: mood),
+        PersonaAvatar(size: size, mood: mood),
         const SizedBox(width: 4),
         Flexible(
           child: Container(

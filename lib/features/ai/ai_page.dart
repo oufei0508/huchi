@@ -566,10 +566,10 @@ class _AiPageState extends State<AiPage> {
         ),
         gap,
         SectionCard(
-          title: '問小狐狸',
+          title: '問${state.settings.persona.name}',
           child: Row(
             children: [
-              const FoxMascot(size: 56, mood: FoxMood.happy),
+              const PersonaAvatar(size: 56, mood: FoxMood.happy),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(

@@ -165,6 +165,7 @@ class _ChatPageState extends State<ChatPage> {
     final history = _msgs.where((m) => !m.error).toList();
     final recent = history.length > 20 ? history.sublist(history.length - 20) : history;
     final prompt = AiPrompts.chatPrompt(
+      persona: state.settings.persona,
       today: _todayContext(state),
       turns: [
         for (final m in recent)
@@ -250,8 +251,12 @@ class _ChatPageState extends State<ChatPage> {
     final canCamera = context.read<FileIo>().canTakePhoto;
     return Scaffold(
       appBar: AppBar(
-        title: const Row(
-          children: [FoxLogo(size: 28), SizedBox(width: 10), Text('問小狐狸')],
+        title: Row(
+          children: [
+            const FoxLogo(size: 28),
+            const SizedBox(width: 10),
+            Text('問${PersonaAvatar.of(context).name}'),
+          ],
         ),
         actions: [
           IconButton(
@@ -279,9 +284,11 @@ class _ChatPageState extends State<ChatPage> {
                 padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                 children: [
                   if (!_loading && _msgs.isEmpty) ...[
-                    const FoxSays(
+                    FoxSays(
                       mood: FoxMood.happy,
-                      text: '要買什麼？鹹水雞、滷味、便當都可以問本神使～也可以拍菜單或攤位給我看。',
+                      text: PersonaAvatar.of(context).fill(
+                        '要買什麼？鹹水雞、滷味、便當都可以問{self}，也可以拍菜單或攤位給我看。',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     Wrap(
@@ -457,7 +464,7 @@ class ChatBubble extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          FoxMascot(size: 40, mood: error ? FoxMood.gentle : FoxMood.smug),
+          PersonaAvatar(size: 40, mood: error ? FoxMood.gentle : FoxMood.smug),
           const SizedBox(width: 6),
           Flexible(
             child: Column(

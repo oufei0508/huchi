@@ -31,6 +31,7 @@ class DashboardPage extends StatelessWidget {
     final todayW = body.todayWeight;
     final name = state.profile.displayName.trim();
     final fox = foxLine(
+      persona: state.settings.persona,
       hour: state.clock.local(state.now()).hour,
       entriesToday: state.entriesOn(today).length,
       calories: summary.calories.actual,

@@ -1,4 +1,5 @@
 import '../services/goal_linker.dart';
+import 'ai_persona.dart';
 import 'body_profile.dart';
 
 enum AppThemeMode {
@@ -45,6 +46,7 @@ class AppSettings {
     this.aiProvider = AiProviderKind.chatgpt,
     this.claudeModel = '',
     this.body = const BodyProfile(),
+    this.persona = AiPersona.defaults,
   });
 
   factory AppSettings.defaults(String timeZone) => AppSettings(
@@ -97,6 +99,7 @@ class AppSettings {
             ),
       claudeModel: _claudeModel(map[kClaudeModel]) ?? fallback.claudeModel,
       body: BodyProfile.fromMap(map, fallback.body),
+      persona: AiPersona.fromMap(map, fallback.persona),
     );
   }
 
@@ -141,6 +144,9 @@ class AppSettings {
   /// Sex, birth year, activity and weight goal (「我的」 page).
   final BodyProfile body;
 
+  /// The assistant's name, personality, avatar and the user's diet (「AI 人設」).
+  final AiPersona persona;
+
   AppSettings copyWith({
     String? timeZone,
     int? dayCutoffMinutes,
@@ -151,6 +157,7 @@ class AppSettings {
     AiProviderKind? aiProvider,
     String? claudeModel,
     BodyProfile? body,
+    AiPersona? persona,
   }) => AppSettings(
     timeZone: timeZone ?? this.timeZone,
     dayCutoffMinutes: dayCutoffMinutes ?? this.dayCutoffMinutes,
@@ -161,6 +168,7 @@ class AppSettings {
     aiProvider: aiProvider ?? this.aiProvider,
     claudeModel: claudeModel ?? this.claudeModel,
     body: body ?? this.body,
+    persona: persona ?? this.persona,
   );
 
   /// Doubles are written with their shortest round-trip representation, so
@@ -178,5 +186,6 @@ class AppSettings {
     kAiProvider: aiProvider.code,
     kClaudeModel: claudeModel,
     ...body.toMap(),
+    ...persona.toMap(),
   };
 }

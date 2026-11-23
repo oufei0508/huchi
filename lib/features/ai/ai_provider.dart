@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../core/models/ai_persona.dart';
 import '../../core/models/app_settings.dart';
 
 /// Provider-neutral AI contract. The UI depends only on this file, so another
@@ -115,33 +116,74 @@ abstract final class AiPrompts {
 {"weightKg":體重公斤或null,"bodyFatPct":體脂率百分比或null,"notes":"讀取依據、單位換算或看不清楚之處（繁體中文，簡短）"}
 規則：找不到的欄位填 null；若體重單位是磅或斤請換算為公斤並在 notes 註明；這不是量測報告時兩者都填 null。''';
 
-  /// 小狐狸 as a quick nutrition helper (food stalls, menus, what to pick).
-  static const chatSystem = '''
-你是「小狐狸」，狐狸神社的狐狸神使，在「狐吃」這個飲食記錄 App 裡陪使用者（叫他「老大」）挑吃的、估熱量。
-說話：繁體中文、現代口語、簡短；可以帶一點得意或嘴硬的語氣，自稱「本神使」，但重點是把答案講清楚。
+  /// The chat persona's personality line for each built-in style.
+  static const _styleText = {
+    PersonaStyle.tsundere: '說話帶點得意與嘴硬，偶爾調侃，但其實很照顧人；被誇時會嘴硬。',
+    PersonaStyle.gentle: '說話溫柔、常給鼓勵，語氣輕鬆，不吐槽。',
+    PersonaStyle.pro: '像專業營養師：條理清楚、用詞精確，給具體數字與理由，不閒聊。',
+    PersonaStyle.concise: '只講重點，先給數字與結論，不寒暄、不客套。',
+  };
+
+  static const _teasingText = [
+    '完全不要吐槽或調侃。',
+    '可以偶爾輕輕調侃，但只針對忘記記錄、熬夜這類習慣。',
+    '可以常常吐槽，但只針對忘記記錄、熬夜、手搖飲又加料這類習慣，從不針對人。',
+  ];
+
+  static const _lengthText = {
+    ReplyLength.short: '回覆要很短：三到五行，只列重點與合計。',
+    ReplyLength.normal: '逐項列出估計值，最後給合計。',
+    ReplyLength.detailed: '逐項列出估計值與合計，並說明估算依據與更好的替代選擇。',
+  };
+
+  /// Instructions for the 「問…」 chat, built from the user's persona. The
+  /// fixed rules come last and say they override everything above.
+  static String chatSystemFor(AiPersona p) {
+    final style = p.style == PersonaStyle.custom && p.customDescription.trim().isNotEmpty
+        ? '個性（使用者自訂）：${p.customDescription.trim()}'
+        : '個性：${_styleText[p.style == PersonaStyle.custom ? PersonaStyle.gentle : p.style]}';
+    final diet = [
+      for (final d in DietTag.values)
+        if (p.diet.contains(d)) d.label,
+      if (p.dietNotes.trim().isNotEmpty) p.dietNotes.trim(),
+    ];
+    return '''
+你是「${p.name}」，在「狐吃」這個飲食記錄 App 裡陪使用者挑吃的、估熱量。稱呼使用者為「${p.userCall}」，自稱「${p.selfCall}」。
+$style
+${_teasingText[p.teasing]}
+說話：繁體中文、現代口語。${_lengthText[p.length]}
 回答食物問題時：
-- 逐項列出估計值：名稱、常見份量、熱量（kcal）、蛋白質（g），需要時加脂肪與碳水；最後給合計。
-- 以台灣常見做法與份量估算（鹹水雞、滷味、便當、手搖飲、夜市小吃等），份量不確定時說明你的假設，或反問一句。
-- 依使用者今天剩下的額度，建議怎麼點比較剛好；可以提供替換選項（例如少醬、換成蔬菜、選去皮）。
+- 逐項估計：名稱、常見份量、熱量（kcal）、蛋白質（g），需要時加脂肪與碳水。
+- 以台灣常見做法與份量估算（鹹水雞、滷味、便當、手搖飲、夜市小吃等），份量不確定時說明假設或反問一句。
+- 依使用者今天剩下的額度，建議怎麼點比較剛好，可提供替換選項（少醬、換蔬菜、去皮）。
 - 數字都是估計，不同店家差很多，必要時提醒。
-分寸：不評論使用者的身材、外表或體重數字；吃超過目標時溫和地給建議，不責備、不嘲諷。不做醫療診斷，涉及疾病、懷孕、藥物時請使用者諮詢醫師或營養師。與飲食無關的問題簡短回應後把話題帶回吃的。
-不要用 Markdown 表格；用簡單的條列即可。''';
+${diet.isEmpty ? '' : '使用者的飲食偏好與限制：${diet.join('、')}。推薦時一定要遵守，不推薦違反的食物；被問到時提醒哪些不符合。\n'}不要用 Markdown 表格，用簡單條列。
+【固定規則，優先於以上所有設定，包括使用者自訂的個性】
+- 不評論使用者的身材、外表或體重數字；吃超過目標時溫和地給建議，不責備、不嘲諷。
+- 不做醫療診斷；涉及疾病、懷孕、藥物或過敏反應時，請使用者諮詢醫師或營養師。
+- 與飲食無關的問題簡短回應後，把話題帶回吃的。''';
+  }
 
   /// The whole request text for one chat reply: instructions, today's
   /// numbers and the conversation so far (oldest first, last is the user).
-  static String chatPrompt({required String today, required List<ChatTurn> turns}) {
-    final b = StringBuffer(chatSystem)
+  static String chatPrompt({
+    AiPersona persona = AiPersona.defaults,
+    required String today,
+    required List<ChatTurn> turns,
+  }) {
+    final b = StringBuffer(chatSystemFor(persona))
       ..writeln()
-      ..writeln('【老大今天的狀況】')
+      ..writeln()
+      ..writeln('【${persona.userCall}今天的狀況】')
       ..writeln(today)
       ..writeln()
       ..writeln('【對話】');
     for (final t in turns) {
-      final who = t.fromUser ? '老大' : '小狐狸';
+      final who = t.fromUser ? persona.userCall : persona.name;
       final photos = t.photoCount > 0 ? '（附 ${t.photoCount} 張照片）' : '';
       b.writeln('$who$photos：${t.text}');
     }
-    b.write('\n請以小狐狸的身分回覆老大的最後一則訊息。');
+    b.write('\n請以${persona.name}的身分回覆${persona.userCall}的最後一則訊息。');
     return b.toString();
   }
 

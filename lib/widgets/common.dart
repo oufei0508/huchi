@@ -432,7 +432,7 @@ class EmptyHint extends StatelessWidget {
             Stack(
               clipBehavior: Clip.none,
               children: [
-                const FoxMascot(size: 64, mood: FoxMood.gentle),
+                const PersonaAvatar(size: 64, mood: FoxMood.gentle),
                 Positioned(
                   right: -6,
                   bottom: 0,

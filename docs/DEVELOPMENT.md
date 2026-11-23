@@ -2,7 +2,7 @@
 
 飲食與體態健康追蹤。**一套 Flutter／Dart 程式**同時產生 Windows 桌面版與 Android APK，共用 UI、資料模型、SQLite schema、Repository、計算、Validation、AI Provider 與登入流程；iOS target 已建立並共用同一份程式碼，尚未在 macOS／Xcode 上編譯驗證。
 
-- 版本：1.11.1（versionCode 14）。1.11.1 目標日期顯示修正與專案整理；1.11.0 聊天依日期存檔（只存文字）；1.10.0 新增「問小狐狸」聊天室；1.9.0 新增「我的」分頁（目標體重、身體資訊、基礎代謝與每日消耗）；1.8.0 Google 雲端硬碟自動同步，不用再自己填 Client ID；1.7.1 修正手機上 ChatGPT 登入最後一步連不上 OpenAI 的問題；1.7.0 改為個人所有的身分（App ID `dev.oufei.huchi`，見下方「從 1.6.0 以前的版本更新」）；1.6.0 食物分析一次可放多張照片；1.5.0 手機自動備份；1.4.0 改名「狐吃」並換上小狐狸主題（見下方「名稱與角色」）；1.3.0 release APK 依手機晶片分開打包，下載檔從約 67 MB 降到約 22 MB；1.2.0 手機版 AI 分析可直接拍照，照片送出前自動縮小；1.1.0 新增「Claude 訂閱」分析來源，並完整保留「GPT 訂閱」
+- 版本：1.12.0（versionCode 15）。1.12.0 可自訂 AI 人設；1.11.1 目標日期顯示修正與專案整理；1.11.0 聊天依日期存檔（只存文字）；1.10.0 新增「問小狐狸」聊天室；1.9.0 新增「我的」分頁（目標體重、身體資訊、基礎代謝與每日消耗）；1.8.0 Google 雲端硬碟自動同步，不用再自己填 Client ID；1.7.1 修正手機上 ChatGPT 登入最後一步連不上 OpenAI 的問題；1.7.0 改為個人所有的身分（App ID `dev.oufei.huchi`，見下方「從 1.6.0 以前的版本更新」）；1.6.0 食物分析一次可放多張照片；1.5.0 手機自動備份；1.4.0 改名「狐吃」並換上小狐狸主題（見下方「名稱與角色」）；1.3.0 release APK 依手機晶片分開打包，下載檔從約 67 MB 降到約 22 MB；1.2.0 手機版 AI 分析可直接拍照，照片送出前自動縮小；1.1.0 新增「Claude 訂閱」分析來源，並完整保留「GPT 訂閱」
 - 實測工具鏈：Flutter 3.47.6（stable）／Dart 3.13.5、JDK 21、Android SDK 36、Visual Studio 2026（MSVC v14.51）
 - 測試與建置的實際結果見 [TEST_REPORT.md](TEST_REPORT.md)；Google 雲端備份的設定見 [GOOGLE_DRIVE_SETUP.md](GOOGLE_DRIVE_SETUP.md)
 

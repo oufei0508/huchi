@@ -13,6 +13,7 @@ import '../../widgets/fox_mascot.dart';
 import '../body_metrics/body_page.dart';
 import '../cloud/cloud_sync.dart';
 import '../cloud/google_auth.dart';
+import 'persona_page.dart';
 
 /// Top of the 「我的」 tab: account / sync status, weight goal, body details
 /// and energy estimates. Every value can be tapped to edit.
@@ -68,6 +69,24 @@ class MeSections extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _AccountCard(onTap: onOpenCloud),
+        gap,
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            leading: const PersonaAvatar(size: 44, mood: FoxMood.happy),
+            title: Text('AI 人設：${state.settings.persona.name}',
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+              '${state.settings.persona.style.label} · 叫你「${state.settings.persona.userCall}」'
+              '${state.settings.persona.diet.isEmpty && state.settings.persona.dietNotes.isEmpty ? '' : ' · 有飲食限制'}',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const PersonaPage()),
+            ),
+          ),
+        ),
         gap,
         _Heading('目標'),
         grid([
@@ -182,7 +201,7 @@ class MeSections extends StatelessWidget {
           FoxSays(
             mood: FoxMood.gentle,
             size: 60,
-            text: '填好${missing.join('、')}，本神使就幫你算每天大概要吃多少～',
+            text: state.settings.persona.fill('填好${missing.join('、')}，{self}就幫你算每天大概要吃多少～'),
           ),
           gap,
         ],

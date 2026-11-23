@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiji/app/app.dart';
 import 'package:shiji/app/app_state.dart';
+import 'package:shiji/core/models/ai_persona.dart';
 import 'package:shiji/core/models/app_settings.dart';
 import 'package:shiji/core/models/body_profile.dart';
 import 'package:shiji/core/models/records.dart';
@@ -529,6 +530,7 @@ void main() {
         )
         .controller!
         .text;
+    await reveal(tester, find.byKey(const Key('goal-carbs')));
     expect(text('goal-calories'), '2000');
 
     await tester.enterText(find.byKey(const Key('goal-protein')), '150');
@@ -876,6 +878,46 @@ void main() {
     await tester.tap(find.byTooltip('聊天紀錄'));
     await h.settle(tester);
     expect(find.textContaining('2 個問題'), findsOneWidget);
+  });
+
+  testWidgets('AI 人設: rename, change style and diet; chat and titles follow', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: phone, signedIn: true);
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('我的')));
+    await h.settle(tester);
+    await tester.tap(find.text('AI 人設：小狐狸'));
+    await h.settle(tester);
+
+    await tester.enterText(find.widgetWithText(TextFormField, '小狐狸'), '小貓');
+    await tester.enterText(find.widgetWithText(TextFormField, '老大'), '主人');
+    await reveal(tester, find.text('溫柔鼓勵'));
+    await tester.tap(find.text('溫柔鼓勵'));
+    await h.settle(tester);
+    await reveal(tester, find.text('蛋奶素'));
+    await tester.tap(find.text('蛋奶素'));
+    await h.settle(tester);
+    await tester.tap(find.text('儲存'));
+    await h.settle(tester);
+    final p = h.state.settings.persona;
+    expect(p.name, '小貓');
+    expect(p.userCall, '主人');
+    expect(p.style, PersonaStyle.gentle);
+    expect(p.diet, {DietTag.vegetarian});
+
+    await tester.tap(find.byType(BackButton));
+    await h.settle(tester);
+    expect(find.text('AI 人設：小貓'), findsOneWidget);
+
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('AI')));
+    await h.settle(tester);
+    expect(find.text('問小貓'), findsOneWidget);
+    await reveal(tester, find.text('開始聊天'));
+    await tester.tap(find.text('開始聊天'));
+    await h.settle(tester);
+    await tester.tap(find.text(ChatPage.suggestions.first));
+    await h.settle(tester);
+    expect(h.ai.chatPrompts.single, contains('你是「小貓」'));
+    expect(h.ai.chatPrompts.single, contains('蛋奶素'));
   });
 
   testWidgets('the source can also be switched on the settings page', (tester) async {
