@@ -164,8 +164,16 @@ ${diet.isEmpty ? '' : '使用者的飲食偏好與限制：${diet.join('、')}�
 - 與飲食無關的問題簡短回應後，把話題帶回吃的。''';
   }
 
+  /// Earlier turns are cut to this many characters each in the request…
+  static const chatTurnChars = 600;
+
+  /// …and the conversation part stops growing past this many characters
+  /// (older turns are left out). Keeps long chats fast and cheap.
+  static const chatHistoryChars = 6000;
+
   /// The whole request text for one chat reply: instructions, today's
   /// numbers and the conversation so far (oldest first, last is the user).
+  /// The latest message is always sent in full.
   static String chatPrompt({
     AiPersona persona = AiPersona.defaults,
     required String today,
@@ -178,10 +186,24 @@ ${diet.isEmpty ? '' : '使用者的飲食偏好與限制：${diet.join('、')}�
       ..writeln(today)
       ..writeln()
       ..writeln('【對話】');
-    for (final t in turns) {
+    final lines = <String>[];
+    var used = 0;
+    for (var i = turns.length - 1; i >= 0; i--) {
+      final t = turns[i];
       final who = t.fromUser ? persona.userCall : persona.name;
       final photos = t.photoCount > 0 ? '（附 ${t.photoCount} 張照片）' : '';
-      b.writeln('$who$photos：${t.text}');
+      final last = i == turns.length - 1;
+      final text = !last && t.text.length > chatTurnChars
+          ? '${t.text.substring(0, chatTurnChars)}…（略）'
+          : t.text;
+      final line = '$who$photos：$text';
+      if (!last && used + line.length > chatHistoryChars) break;
+      used += line.length;
+      lines.add(line);
+    }
+    if (lines.length < turns.length) b.writeln('（更早的對話已省略）');
+    for (final l in lines.reversed) {
+      b.writeln(l);
     }
     b.write('\n請以${persona.name}的身分回覆${persona.userCall}的最後一則訊息。');
     return b.toString();

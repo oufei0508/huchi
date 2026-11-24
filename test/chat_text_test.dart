@@ -43,6 +43,28 @@ void main() {
     expect(p, contains('・蛋白質 120 g：480 kcal'));
   });
 
+  test('long chats are trimmed; the latest question is always whole', () {
+    final long = '滷' * 2000;
+    final turns = [
+      for (var i = 0; i < 20; i++) ChatTurn(fromUser: i.isEven, text: 'Q$i $long'),
+      ChatTurn(fromUser: true, text: '最後 $long'),
+    ];
+    final prompt = AiPrompts.chatPrompt(today: 'x', turns: turns);
+    final convo = prompt.substring(prompt.indexOf('【對話】'));
+    expect(convo, contains('最後 $long'));
+    expect(convo, contains('（更早的對話已省略）'));
+    expect(convo, isNot(contains('Q0 ')));
+    expect(convo.length, lessThan(AiPrompts.chatHistoryChars + long.length + 200));
+    // Short chats are sent unchanged.
+    final short = AiPrompts.chatPrompt(today: 'x', turns: const [
+      ChatTurn(fromUser: true, text: '鹹水雞多少卡'),
+      ChatTurn(fromUser: false, text: '約 300 kcal'),
+      ChatTurn(fromUser: true, text: '加玉米筍呢'),
+    ]);
+    expect(short, isNot(contains('省略')));
+    expect(short.indexOf('鹹水雞多少卡'), lessThan(short.indexOf('加玉米筍呢')));
+  });
+
   test('the chat instructions ask for plain text', () {
     final prompt = AiPrompts.chatPrompt(today: 'x', turns: const []);
     expect(prompt, contains('不要用 Markdown'));

@@ -123,8 +123,11 @@ class _ChatPageState extends State<ChatPage> {
     ].join('；');
   }
 
-  void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (_scroll.hasClients) {
+  void _toBottom({bool animate = true}) => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!_scroll.hasClients) return;
+    if (!animate) {
+      _scroll.jumpTo(_scroll.position.maxScrollExtent);
+    } else {
       _scroll.animateTo(
         _scroll.position.maxScrollExtent,
         duration: const Duration(milliseconds: 200),
@@ -179,7 +182,12 @@ class _ChatPageState extends State<ChatPage> {
         prompt: prompt,
         images: images,
         onText: (soFar) {
-          if (mounted) setState(() => _streaming = soFar);
+          if (!mounted) return;
+          // Follow the reply as it grows, unless the user scrolled up to read.
+          final follow = !_scroll.hasClients ||
+              _scroll.position.maxScrollExtent - _scroll.position.pixels < 80;
+          setState(() => _streaming = soFar);
+          if (follow) _toBottom(animate: false);
         },
       )).trim();
       await state.saveChatExchange(
@@ -571,15 +579,23 @@ class _ChatHistoryPageState extends State<ChatHistoryPage> {
   }
 }
 
-class _ChatDayPage extends StatelessWidget {
+class _ChatDayPage extends StatefulWidget {
   const _ChatDayPage({required this.day});
   final String day;
 
   @override
+  State<_ChatDayPage> createState() => _ChatDayPageState();
+}
+
+class _ChatDayPageState extends State<_ChatDayPage> {
+  // Loaded once; a rebuild (keyboard, rotation, theme) must not re-query.
+  late final Future<List<ChatMessage>> _msgs = context.read<AppState>().chatOn(widget.day);
+
+  @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(_dayTitle(day))),
+    appBar: AppBar(title: Text(_dayTitle(widget.day))),
     body: FutureBuilder<List<ChatMessage>>(
-      future: context.read<AppState>().chatOn(day),
+      future: _msgs,
       builder: (context, snap) {
         final msgs = snap.data;
         if (msgs == null) return const Center(child: CircularProgressIndicator());
