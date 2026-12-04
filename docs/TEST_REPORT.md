@@ -6,6 +6,12 @@
 - **以模擬端點測試**：程式邏輯跑過，但對方（OpenAI、Google）是測試用的假端點。
 - **未驗證**：需要你本人的帳號或外部設定，開發時無法進行。
 
+## 1.14.1 手機底部精簡（2026-12-05）
+
+**改了什麼**：手機快速按鈕列移除「AI 分析」（與 AI 分頁相同）。
+
+**測試**：`flutter analyze` 無問題；`flutter test` 162 項通過。版面測試改為確認快速列只有兩個按鈕。
+
 ## 1.14.0 運動紀錄與訓練菜單（2026-12-05）
 
 **改了什麼**：新增 `workouts`、`workout_plans` 兩個資料表（schema 4，舊資料庫原地升級）；`lib/features/workout/`（運動分頁、拍照讀取、紀錄確認／編輯、菜單清單／編輯、AI 排菜單）。AI 功能走既有的 `AiProvider.chat`，GPT 與 Claude 兩個來源不用另外改；回覆經 `WorkoutAi.parseReading`／`parsePlan` 驗證，數值超出範圍就報錯不採用。AI 結果記在 `ai_analyses`（`workout_photo`、`workout_plan`），按儲存才寫入紀錄。器材描述存在設定 `gym_equipment`（最多 500 字）。

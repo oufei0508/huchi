@@ -319,9 +319,10 @@ void main() {
     for (final label in ['今日體重', '7 日平均體重', '體脂率', '今日攝取', '蛋白質', '脂肪', '碳水']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
-    for (final action in ['新增飲食', '新增體重', 'AI 分析']) {
+    for (final action in ['新增飲食', '新增體重']) {
       expect(btn(action), findsOneWidget, reason: action);
     }
+    expect(btn('AI 分析'), findsNothing, reason: 'AI is the tab; not repeated in the bar');
   });
 
   testWidgets('desktop: sidebar navigation instead of bottom bar', (tester) async {

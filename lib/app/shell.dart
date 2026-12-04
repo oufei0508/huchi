@@ -134,16 +134,15 @@ class AppShell extends StatelessWidget {
   }
 }
 
-/// Phone-only bar pinned above the navigation: the three main actions.
+/// Phone-only bar pinned above the navigation: the two record actions
+/// (AI has its own tab, so it is not repeated here).
 class _QuickActions extends StatelessWidget {
   const _QuickActions();
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
-    final view = context.read<ViewState>();
-    // Three buttons share a phone's width: keep padding tight and labels on
-    // one line so nothing wraps on narrow screens.
+    // Keep labels on one line so nothing wraps on narrow screens.
     const pad = EdgeInsets.symmetric(horizontal: 8);
     Widget label(String text) =>
         Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.fade);
@@ -177,16 +176,6 @@ class _QuickActions extends StatelessWidget {
                 onPressed: () => openAddBody(context),
                 icon: const Icon(Icons.monitor_weight_outlined, size: 18),
                 label: label('新增體重'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 4,
-              child: OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(padding: pad),
-                onPressed: () => view.tab = kAiTab,
-                icon: const Icon(Icons.auto_awesome, size: 18),
-                label: label('AI 分析'),
               ),
             ),
           ],

@@ -13,7 +13,7 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.14.0-D14D7E">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.14.1-D14D7E">
   <img alt="Tests" src="https://img.shields.io/badge/tests-162%20passed-brightgreen">
 </p>
 
