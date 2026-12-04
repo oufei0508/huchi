@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 import '../database/app_database.dart';
 import '../models/app_settings.dart';
 import '../models/records.dart';
+import '../models/workout.dart';
 import '../repositories/repositories.dart';
 import 'day_boundary.dart';
 
@@ -31,6 +32,8 @@ class BackupBundle {
     Tables.bodyMetrics: '體態紀錄',
     Tables.foodEntries: '飲食紀錄',
     Tables.chatMessages: '聊天紀錄',
+    Tables.workouts: '運動紀錄',
+    Tables.workoutPlans: '訓練菜單',
   };
 
   String get summary => [
@@ -40,6 +43,8 @@ class BackupBundle {
       Tables.foodPresets,
       Tables.aiAnalyses,
       Tables.chatMessages,
+      Tables.workouts,
+      Tables.workoutPlans,
     ])
       '${tableLabels[t]} ${counts[t]} 筆',
   ].join('、');
@@ -160,6 +165,8 @@ class BackupService {
         Tables.bodyMetrics => BodyMetric.fromRow(r).toRow(),
         Tables.foodEntries => FoodEntry.fromRow(r).toRow(),
         Tables.chatMessages => ChatMessage.fromRow(r).toRow(),
+        Tables.workouts => Workout.fromRow(r).toRow(),
+        Tables.workoutPlans => WorkoutPlan.fromRow(r).toRow(),
         _ => throw FormatException('未知的資料表 $table'),
       };
 
@@ -179,6 +186,7 @@ class BackupService {
     check(Tables.foodEntries, 'preset_id', Tables.foodPresets);
     check(Tables.foodEntries, 'ai_analysis_id', Tables.aiAnalyses);
     check(Tables.bodyMetrics, 'ai_analysis_id', Tables.aiAnalyses);
+    check(Tables.workouts, 'ai_analysis_id', Tables.aiAnalyses);
   }
 
   static void _checkSettings(List<Map<String, Object?>> rows) {

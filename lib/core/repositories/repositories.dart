@@ -1,5 +1,6 @@
 import '../models/app_settings.dart';
 import '../models/records.dart';
+import '../models/workout.dart';
 
 /// Storage contracts. The UI and services only see these interfaces; today
 /// they are backed by SQLite, later a CloudRepository / SyncRepository can
@@ -63,7 +64,26 @@ abstract interface class DataStore implements SnapshotStore {
   SettingsRepository get settings;
   AiAnalysisRepository get aiAnalyses;
   ChatRepository get chat;
+  WorkoutRepository get workouts;
+  WorkoutPlanRepository get workoutPlans;
   Future<void> close();
+}
+
+abstract interface class WorkoutRepository {
+  /// Ordered by doneAt.
+  Future<List<Workout>> all();
+  Future<void> upsert(Workout workout);
+
+  /// Inserts every workout or none (single transaction).
+  Future<void> insertAll(List<Workout> workouts);
+  Future<void> softDelete(String id);
+}
+
+abstract interface class WorkoutPlanRepository {
+  /// Most recently changed first.
+  Future<List<WorkoutPlan>> all();
+  Future<void> upsert(WorkoutPlan plan);
+  Future<void> softDelete(String id);
 }
 
 /// Chat history per log day.

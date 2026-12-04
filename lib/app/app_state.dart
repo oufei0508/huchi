@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/models/app_settings.dart';
 import '../core/models/records.dart';
+import '../core/models/workout.dart';
 import '../core/repositories/repositories.dart';
 import '../core/repositories/sqlite_store.dart';
 import '../core/services/backup_service.dart';
@@ -73,6 +74,8 @@ class AppState extends ChangeNotifier {
   List<BodyMetric> _metrics = const [];
   List<FoodPreset> _presets = const [];
   List<AiAnalysis> _analyses = const [];
+  List<Workout> _workouts = const [];
+  List<WorkoutPlan> _plans = const [];
 
   AppSettings get settings => _settings;
   DayClock get clock => _clock;
@@ -83,6 +86,12 @@ class AppState extends ChangeNotifier {
   /// Sorted by usageCount desc, then lastUsedAt desc.
   List<FoodPreset> get presets => _presets;
   List<AiAnalysis> get analyses => _analyses;
+
+  /// Oldest first.
+  List<Workout> get workouts => _workouts;
+
+  /// Most recently changed first.
+  List<WorkoutPlan> get plans => _plans;
 
   LogDay get today => _clock.dayOf(now());
 
@@ -99,6 +108,8 @@ class AppState extends ChangeNotifier {
     _metrics = await store.bodyMetrics.all();
     _presets = await store.foodPresets.all();
     _analyses = await store.aiAnalyses.recent();
+    _workouts = await store.workouts.all();
+    _plans = await store.workoutPlans.all();
     notifyListeners();
   }
 
@@ -377,6 +388,106 @@ class AppState extends ChangeNotifier {
 
   Future<void> deleteMetric(String id) async {
     await store.bodyMetrics.softDelete(id);
+    await load();
+  }
+
+  // -------------------------------------------------------------- workout
+
+  List<Workout> workoutsOn(LogDay day) {
+    final start = _clock.startOf(day), end = _clock.endOf(day);
+    return [
+      for (final w in _workouts)
+        if (!w.doneAt.isBefore(start) && w.doneAt.isBefore(end)) w,
+    ];
+  }
+
+  /// kcal burned on [day] from workouts that have a number.
+  double burnedOn(LogDay day) =>
+      workoutsOn(day).fold(0, (s, w) => s + (w.calories ?? 0));
+
+  /// The latest weight, for the optional kcal estimate.
+  double? get latestWeightKg => body.latestWeight?.value;
+
+  Workout newWorkout({
+    required LogDay day,
+    required WorkoutKind kind,
+    required String name,
+    double? durationMin,
+    double? distanceKm,
+    double? calories,
+    int? sets,
+    int? reps,
+    double? weightKg,
+    String note = '',
+    String source = 'manual',
+    String? aiAnalysisId,
+    DateTime? doneAt,
+  }) => Workout(
+    id: SqliteStore.newId(),
+    meta: RecordMeta.fresh(now()),
+    doneAt: doneAt ?? defaultInstant(day),
+    kind: kind,
+    name: name,
+    durationMin: durationMin,
+    distanceKm: distanceKm,
+    calories: calories,
+    sets: sets,
+    reps: reps,
+    weightKg: weightKg,
+    note: note,
+    source: source,
+    aiAnalysisId: aiAnalysisId,
+  );
+
+  /// Saves all or nothing.
+  Future<void> addWorkouts(List<Workout> list) async {
+    if (list.isEmpty) return;
+    await store.workouts.insertAll(list);
+    await load();
+  }
+
+  Future<void> updateWorkout(Workout w) async {
+    await store.workouts.upsert(w.copyWith(meta: w.meta.touched(now())));
+    await load();
+  }
+
+  Future<void> deleteWorkout(String id) async {
+    await store.workouts.softDelete(id);
+    await load();
+  }
+
+  /// Exercise names used before, most recent first (for quick re-entry).
+  List<Workout> recentWorkoutNames({int limit = 12}) {
+    final seen = <String>{};
+    final out = <Workout>[];
+    for (final w in _workouts.reversed) {
+      if (seen.add(w.name.trim().toLowerCase())) out.add(w);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  WorkoutPlan newPlan({
+    required String name,
+    required List<PlanItem> items,
+    String notes = '',
+    String source = 'manual',
+  }) => WorkoutPlan(
+    id: SqliteStore.newId(),
+    meta: RecordMeta.fresh(now()),
+    name: name,
+    items: items,
+    notes: notes,
+    source: source,
+  );
+
+  Future<void> savePlan(WorkoutPlan plan, {bool isNew = false}) async {
+    await store.workoutPlans.upsert(isNew ? plan : plan.copyWith(meta: plan.meta.touched(now())));
+    await load();
+  }
+
+  Future<void> deletePlan(String id) async {
+    await store.workoutPlans.softDelete(id);
     await load();
   }
 

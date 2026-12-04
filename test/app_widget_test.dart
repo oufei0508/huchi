@@ -13,6 +13,7 @@ import 'package:shiji/core/models/ai_persona.dart';
 import 'package:shiji/core/models/app_settings.dart';
 import 'package:shiji/core/models/body_profile.dart';
 import 'package:shiji/core/models/records.dart';
+import 'package:shiji/core/models/workout.dart';
 import 'package:shiji/core/services/file_io.dart';
 import 'package:shiji/core/services/secret_store.dart';
 import 'package:shiji/features/ai/ai_provider.dart';
@@ -330,7 +331,7 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('分餐合計'), findsOneWidget);
     // Every destination renders without layout errors.
-    for (final tab in ['飲食', '體態', '趨勢', 'AI', '我的', '首頁']) {
+    for (final tab in ['飲食', '體態', '運動', '趨勢', 'AI', '我的', '首頁']) {
       await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(tab)));
       await tester.pumpAndSettle();
     }
@@ -339,7 +340,7 @@ void main() {
   testWidgets('phone: every tab lays out without overflow, light and dark', (tester) async {
     final h = Harness();
     await h.start(tester, size: const Size(360, 720));
-    for (final tab in ['飲食', '體態', '趨勢', 'AI', '我的', '首頁']) {
+    for (final tab in ['飲食', '體態', '運動', '趨勢', 'AI', '我的', '首頁']) {
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
       await tester.pumpAndSettle();
     }
@@ -1033,5 +1034,123 @@ void main() {
     await h.settle(tester);
     expect(h.state.metrics.single.weightKg, 70.5);
     expect(h.recovery.copies.length, 1, reason: 'recovery copy saved before replacing');
+  });
+
+  Future<void> openWorkoutTab(WidgetTester tester, Harness h) async {
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('運動')));
+    await h.settle(tester);
+  }
+
+  testWidgets('運動: a treadmill photo is read, checked and saved', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: phone, signedIn: true);
+    h.files.nextGallery = [PickedFile('run.jpg', Uint8List(1024))];
+    h.ai.chatReply =
+        '{"items":[{"kind":"cardio","name":"跑步機","durationMin":30,"distanceKm":4.2,"calories":320}],"notes":"讀自結算畫面"}';
+    await openWorkoutTab(tester, h);
+    expect(find.textContaining('今天還沒動喔'), findsOneWidget);
+    await tester.tap(find.text('拍照記錄'));
+    await h.settle(tester);
+    await tester.tap(find.text('選照片'));
+    await h.settle(tester);
+    expect(find.text('照片 1'), findsOneWidget);
+    await tester.tap(find.text('開始讀取'));
+    await h.settle(tester);
+    expect(h.ai.chatPrompts.single, contains('結算畫面'));
+    expect(find.text('確認運動紀錄'), findsOneWidget);
+    expect(find.textContaining('讀自結算畫面'), findsOneWidget);
+    expect(h.state.workouts, isEmpty, reason: 'nothing is saved before confirmation');
+
+    await reveal(tester, btn('儲存'));
+    await tester.tap(btn('儲存'));
+    await h.settle(tester);
+    final w = h.state.workouts.single;
+    expect((w.name, w.durationMin, w.distanceKm, w.calories, w.source), ('跑步機', 30.0, 4.2, 320.0, 'ai_photo'));
+    expect(h.state.analyses.first.kind, AiKind.workoutPhoto);
+    expect(h.state.analyses.first.status, AiStatus.confirmed);
+    expect(find.text('跑步機'), findsOneWidget);
+    expect(find.text('320 kcal'), findsWidgets);
+
+    // The home page knows about it.
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('首頁')));
+    await h.settle(tester);
+    await reveal(tester, find.textContaining('今日運動 1 項'));
+    expect(find.textContaining('消耗約 320 kcal'), findsOneWidget);
+  });
+
+  testWidgets('運動: manual entry with sets, then edit and delete', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: phone);
+    await openWorkoutTab(tester, h);
+    await tester.tap(find.text('手動新增'));
+    await h.settle(tester);
+    await tester.enterText(field('運動名稱'), '坐姿推胸機');
+    await tester.enterText(field('組數'), '4');
+    await tester.enterText(field('每組次數'), '12');
+    await tester.enterText(field('重量'), '30');
+    await reveal(tester, btn('儲存'));
+    await tester.tap(btn('儲存'));
+    await h.settle(tester);
+    expect(find.text('4 組 × 12 下 · 30 kg'), findsOneWidget);
+
+    await tester.tap(find.text('坐姿推胸機'));
+    await h.settle(tester);
+    await tester.enterText(field('組數'), '5');
+    await reveal(tester, btn('儲存'));
+    await tester.tap(btn('儲存'));
+    await h.settle(tester);
+    expect(h.state.workouts.single.sets, 5);
+
+    await tester.tap(find.text('坐姿推胸機'));
+    await h.settle(tester);
+    await tester.tap(find.byTooltip('刪除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, '刪除'));
+    await h.settle(tester);
+    expect(h.state.workouts, isEmpty);
+  });
+
+  testWidgets('運動: AI plan from my equipment, saved, then logged from the plan', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: phone, signedIn: true);
+    h.ai.chatReply = '{"name":"全身入門","items":['
+        '{"name":"跑步機暖身","kind":"cardio","durationMin":5},'
+        '{"name":"啞鈴深蹲","kind":"strength","sets":3,"reps":12,"note":"膝蓋對齊腳尖"}],'
+        '"notes":"組間休息 60 秒"}';
+    await openWorkoutTab(tester, h);
+    await tester.tap(find.text('訓練菜單'));
+    await h.settle(tester);
+    await tester.tap(find.text('新增菜單'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('AI 依我的器材排菜單'));
+    await h.settle(tester);
+    await tester.enterText(find.byType(TextField).first, '跑步機、啞鈴 5–20 kg');
+    await reveal(tester, find.text('請 AI 排菜單'));
+    await tester.tap(find.text('請 AI 排菜單'));
+    await h.settle(tester);
+    expect(h.ai.chatPrompts.single, contains('使用者器材：跑步機、啞鈴 5–20 kg'));
+    expect(find.text('新菜單'), findsOneWidget);
+    expect(find.text('啞鈴深蹲'), findsOneWidget);
+    expect(h.state.plans, isEmpty, reason: 'the AI plan is only saved by the user');
+
+    await reveal(tester, find.text('儲存菜單'));
+    await tester.tap(find.text('儲存菜單'));
+    await h.settle(tester);
+    expect(h.state.plans.single.source, 'ai');
+    expect(h.state.settings.gymEquipment, '跑步機、啞鈴 5–20 kg');
+    expect(h.state.analyses.first.status, AiStatus.confirmed);
+
+    await tester.tap(find.text('全身入門'));
+    await h.settle(tester);
+    await tester.tap(find.text('照這份菜單記錄今天'));
+    await h.settle(tester);
+    // Skip the warm-up; log only the squats.
+    await tester.tap(find.byType(Checkbox).first);
+    await tester.pump();
+    await reveal(tester, find.text('儲存勾選的項目'));
+    await tester.tap(find.text('儲存勾選的項目'));
+    await h.settle(tester);
+    final w = h.state.workouts.single;
+    expect((w.name, w.sets, w.reps, w.source, w.kind), ('啞鈴深蹲', 3, 12, 'plan', WorkoutKind.strength));
   });
 }

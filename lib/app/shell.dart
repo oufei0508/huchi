@@ -7,6 +7,7 @@ import '../features/body_metrics/body_page.dart';
 import '../features/dashboard/dashboard_page.dart';
 import '../features/food_tracking/food_page.dart';
 import '../features/settings/settings_page.dart';
+import '../features/workout/workout_page.dart';
 import '../widgets/common.dart';
 import 'app_info.dart';
 import 'view_state.dart';
@@ -23,12 +24,14 @@ const _dests = [
   _Dest('首頁', Icons.home_outlined, Icons.home),
   _Dest('飲食', Icons.restaurant_outlined, Icons.restaurant),
   _Dest('體態', Icons.monitor_weight_outlined, Icons.monitor_weight),
+  _Dest('運動', Icons.fitness_center_outlined, Icons.fitness_center),
   _Dest('趨勢', Icons.insights_outlined, Icons.insights),
   _Dest('AI', Icons.auto_awesome_outlined, Icons.auto_awesome),
   _Dest('我的', Icons.person_outline, Icons.person),
 ];
 
-const kAiTab = 4;
+const kWorkoutTab = 3;
+const kAiTab = 5;
 
 /// Responsive frame: sidebar (NavigationRail) on wide screens, bottom
 /// NavigationBar plus fixed quick actions on phones. Both share the same
@@ -49,6 +52,7 @@ class AppShell extends StatelessWidget {
         DashboardPage(onOpenAi: () => view.tab = kAiTab),
         const FoodPage(),
         const BodyPage(),
+        const WorkoutPage(),
         const AnalyticsPage(),
         const AiPage(),
         const SettingsPage(),

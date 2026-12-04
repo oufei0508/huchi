@@ -85,7 +85,7 @@ void main() {
         version: 1,
         onCreate: (db, _) async {
           for (final sql in AppDatabase.createStatements) {
-            if (AppDatabase.chatStatements.contains(sql) || sql.contains('barcode)')) continue;
+            if (AppDatabase.chatStatements.contains(sql) || AppDatabase.workoutStatements.contains(sql) || sql.contains('barcode)')) continue;
             await db.execute(sql.replaceFirst('    barcode TEXT,\n', ''));
           }
         },
@@ -98,6 +98,8 @@ void main() {
     expect(tables, hasLength(1));
     final cols = await db.rawQuery('PRAGMA table_info(food_presets)');
     expect(cols.map((c) => c['name']), contains('barcode'), reason: 'schema 3 adds barcodes');
+    final w = await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('workouts','workout_plans')");
+    expect(w, hasLength(2), reason: 'schema 4 adds workouts and plans');
     expect(await db.getVersion(), AppDatabase.schemaVersion);
     await db.close();
   });

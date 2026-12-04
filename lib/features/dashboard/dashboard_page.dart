@@ -164,6 +164,26 @@ class DashboardPage extends StatelessWidget {
           GoalBar(label: '脂肪', progress: summary.fat, color: AppColors.fat),
           const SizedBox(height: 12),
           GoalBar(label: '碳水', progress: summary.carbs, color: AppColors.carbs),
+          const SizedBox(height: 4),
+          Builder(
+            builder: (context) {
+              final moves = state.workoutsOn(today);
+              final burned = state.burnedOn(today);
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: const Icon(Icons.fitness_center),
+                title: Text(
+                  moves.isEmpty
+                      ? '今天還沒有運動紀錄'
+                      : '今日運動 ${moves.length} 項'
+                            '${burned > 0 ? ' · 消耗約 ${fmt(burned, digits: 0)} kcal' : ''}',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.read<ViewState>().tab = 3,
+              );
+            },
+          ),
         ],
       ),
     );

@@ -13,9 +13,11 @@ abstract final class Tables {
   static const bodyMetrics = 'body_metrics';
   static const foodEntries = 'food_entries';
   static const chatMessages = 'chat_messages';
+  static const workouts = 'workouts';
+  static const workoutPlans = 'workout_plans';
 
   /// Tables added after schema 1: a backup made before may lack them.
-  static const addedLater = {chatMessages};
+  static const addedLater = {chatMessages, workouts, workoutPlans};
 
   static const all = [
     profile,
@@ -25,6 +27,8 @@ abstract final class Tables {
     bodyMetrics,
     foodEntries,
     chatMessages,
+    workouts,
+    workoutPlans,
   ];
 }
 
@@ -348,7 +352,9 @@ enum AiKind {
   foodText('food_text', '文字食物分析'),
   foodPhoto('food_photo', '照片食物分析'),
   bodyReport('body_report', '體脂報告讀取'),
-  trendSummary('trend_summary', '趨勢摘要');
+  trendSummary('trend_summary', '趨勢摘要'),
+  workoutPhoto('workout_photo', '運動照片讀取'),
+  workoutPlan('workout_plan', 'AI 訓練菜單');
 
   const AiKind(this.code, this.label);
   final String code;

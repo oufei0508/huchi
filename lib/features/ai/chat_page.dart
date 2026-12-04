@@ -115,11 +115,16 @@ class _ChatPageState extends State<ChatPage> {
     }
 
     final g = s.settings.goals;
+    final moves = s.workoutsOn(s.today);
+    final burned = s.burnedOn(s.today);
     return [
       part('熱量', sum.total.calories, g.calories, ' kcal'),
       part('蛋白質', sum.total.protein, g.protein, ' g'),
       part('脂肪', sum.total.fat, g.fat, ' g'),
       part('碳水', sum.total.carbs, g.carbs, ' g'),
+      if (moves.isNotEmpty)
+        '今天運動：${moves.map((w) => w.name).take(6).join('、')}'
+            '${burned > 0 ? '，約消耗 ${fmt(burned, digits: 0)} kcal（不含在目標內）' : ''}',
     ].join('；');
   }
 

@@ -7,7 +7,7 @@
 ///   Return deep link      : huchi://auth/return
 abstract final class AppInfo {
   static const name = '狐吃';
-  static const version = '1.13.2';
+  static const version = '1.14.0';
   static const returnScheme = 'huchi';
   static const returnLink = '$returnScheme://auth/return';
 }

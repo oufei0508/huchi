@@ -13,8 +13,8 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.13.2-D14D7E">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-150%20passed-brightgreen">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.14.0-D14D7E">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-162%20passed-brightgreen">
 </p>
 
 ---
@@ -37,6 +37,8 @@
 - **掃條碼**：手機用相機掃包裝條碼（電腦可手動輸入），從 [Open Food Facts](https://world.openfoodfacts.org) 帶入營養；查不到時手動輸入一次，下次掃描就直接從食品庫帶入。只送出條碼號碼。
 - **定時提醒**（Android）：早餐、午餐、晚餐、量體重，各自開關與時間；通知用你設定的 AI 人設口吻。
 - **體態**：體重、體脂率；自動算 BMI 與脂肪量，同一天多筆先取平均。
+- **運動**：有氧（時間、距離、消耗）與重訓（組數 × 次數 × 重量）；可依體重粗估消耗。消耗只做紀錄，不會自動加進熱量目標。
+- **訓練菜單**：自己排或讓 AI 排，一鍵照菜單記錄今天做完的動作（可勾選、改成實際組數重量）。
 - **搜尋與篩選**：依食物名稱、備註、餐別，可跨所有日期。
 
 ### 統計與目標
@@ -52,6 +54,8 @@
   - **Claude 訂閱**：使用這台電腦已登入的官方 Claude Code，**僅 Windows**。
 - **食物分析**：照片（同一餐最多 4 張）或文字 → 每項食物的份量與營養。結果先成為草稿，修改並確認後才寫入。
 - **體脂報告讀取**：只讀報告上印出的數字，核對後才儲存。
+- **拍照記運動**：拍跑步機、飛輪等的結算畫面讀出時間、距離、消耗；拍重訓器材認出名稱，組數重量自己補。核對後才儲存。
+- **AI 排菜單**：寫下或拍下你有的器材，選目標、時間、程度，AI 排一份單次菜單，修改後再存。器材描述會記住。
 - **問小狐狸**：買鹹水雞、滷味、便當前即時問熱量與怎麼點，她知道你今天還剩多少額度；可附照片，答案可一鍵帶去分析記錄。聊天**依日期存檔、只存文字**。
 - 手機可直接拍照，照片送出前自動縮到長邊 2048 px。
 - **AI 人設**：每位使用者可以自己設定助手——名字、怎麼稱呼你、自稱、個性（嘴硬小惡魔／溫柔鼓勵／專業營養師／簡潔直接／自訂描述）、吐槽程度、回答長度、頭像（小狐狸／自己的圖片／不顯示），以及飲食偏好與限制（素食、不吃牛、控糖、過敏備註…），聊天推薦會避開不符合的食物。「不評論身材體重」「不做醫療診斷」兩條規則固定，優先於自訂個性。
@@ -106,7 +110,7 @@ powershell -File tool\build.ps1 -Target all
 lib/
 ├── app/                 App 進入點、狀態（AppState）、主題、導覽外殼
 ├── core/
-│   ├── database/        SQLite schema 與升級（目前第 2 版）
+│   ├── database/        SQLite schema 與升級（目前第 4 版）
 │   ├── models/          資料模型與欄位驗證（每列資料都經 RowReader 檢查）
 │   ├── repositories/    Repository 介面與 SQLite 實作
 │   └── services/        計算（營養、趨勢、能量）、換日、備份、CSV、檔案存取
@@ -117,11 +121,12 @@ lib/
 │   ├── dashboard/       首頁與小狐狸台詞
 │   ├── food_tracking/   飲食記錄、食品庫
 │   ├── body_metrics/    體態記錄
+│   ├── workout/         運動紀錄、訓練菜單、拍照讀取與 AI 排菜單
 │   ├── analytics/       趨勢圖表
 │   ├── me/              「我的」頁
 │   └── settings/        設定
 └── widgets/             共用元件、小狐狸
-test/                    單元與畫面測試（150 項）
+test/                    單元與畫面測試（162 項）
 integration_test/        Windows 原生流程測試
 design/fox/              小狐狸原圖、作圖需求與製作報告
 tool/                    建置、圖示、示範資料腳本

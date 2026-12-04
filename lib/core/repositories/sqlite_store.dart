@@ -3,6 +3,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/app_settings.dart';
 import '../models/records.dart';
+import '../models/workout.dart';
 import 'repositories.dart';
 
 typedef Clock = DateTime Function();
@@ -17,6 +18,8 @@ class SqliteStore implements DataStore {
     settings = _SqliteSettings(this);
     aiAnalyses = _SqliteAiAnalyses(this);
     chat = _SqliteChat(this);
+    workouts = _SqliteWorkouts(this);
+    workoutPlans = _SqliteWorkoutPlans(this);
   }
 
   final Database db;
@@ -38,6 +41,10 @@ class SqliteStore implements DataStore {
   late final AiAnalysisRepository aiAnalyses;
   @override
   late final ChatRepository chat;
+  @override
+  late final WorkoutRepository workouts;
+  @override
+  late final WorkoutPlanRepository workoutPlans;
 
   Future<void> _upsert(String table, Map<String, Object?> row) =>
       db.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -312,4 +319,44 @@ class _SqliteAiAnalyses implements AiAnalysisRepository {
   @override
   Future<void> upsert(AiAnalysis analysis) =>
       s._upsert(Tables.aiAnalyses, analysis.toRow());
+}
+
+class _SqliteWorkouts implements WorkoutRepository {
+  _SqliteWorkouts(this.s);
+  final SqliteStore s;
+
+  @override
+  Future<List<Workout>> all() async => [
+    for (final r in await s._live(Tables.workouts, orderBy: 'done_at')) Workout.fromRow(r),
+  ];
+
+  @override
+  Future<void> upsert(Workout workout) => s._upsert(Tables.workouts, workout.toRow());
+
+  @override
+  Future<void> insertAll(List<Workout> workouts) => s.db.transaction((txn) async {
+    for (final w in workouts) {
+      await txn.insert(Tables.workouts, w.toRow());
+    }
+  });
+
+  @override
+  Future<void> softDelete(String id) => s._softDelete(Tables.workouts, id);
+}
+
+class _SqliteWorkoutPlans implements WorkoutPlanRepository {
+  _SqliteWorkoutPlans(this.s);
+  final SqliteStore s;
+
+  @override
+  Future<List<WorkoutPlan>> all() async => [
+    for (final r in await s._live(Tables.workoutPlans, orderBy: 'updated_at DESC'))
+      WorkoutPlan.fromRow(r),
+  ];
+
+  @override
+  Future<void> upsert(WorkoutPlan plan) => s._upsert(Tables.workoutPlans, plan.toRow());
+
+  @override
+  Future<void> softDelete(String id) => s._softDelete(Tables.workoutPlans, id);
 }

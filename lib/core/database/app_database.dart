@@ -11,7 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// created_at / updated_at / deleted_at / sync_version so records can be
 /// merged across devices later. Times are UTC milliseconds since epoch.
 abstract final class AppDatabase {
-  static const schemaVersion = 3;
+  static const schemaVersion = 4;
   static const fileName = 'shiji.db';
 
   static const _meta = '''
@@ -88,6 +88,34 @@ abstract final class AppDatabase {
     'CREATE INDEX idx_food_presets_usage ON food_presets(usage_count DESC, last_used_at DESC)',
     ...chatStatements,
     'CREATE INDEX idx_food_presets_barcode ON food_presets(barcode)',
+    ...workoutStatements,
+  ];
+
+  /// Schema 4: workouts and training plans.
+  static const workoutStatements = [
+    '''CREATE TABLE workouts(
+    id TEXT PRIMARY KEY NOT NULL,
+    done_at INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    name TEXT NOT NULL,
+    duration_min REAL,
+    distance_km REAL,
+    calories REAL,
+    sets INTEGER,
+    reps INTEGER,
+    weight_kg REAL,
+    note TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'manual',
+    ai_analysis_id TEXT,
+    $_meta)''',
+    'CREATE INDEX idx_workouts_done_at ON workouts(done_at)',
+    '''CREATE TABLE workout_plans(
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    items_json TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    source TEXT NOT NULL DEFAULT 'manual',
+    $_meta)''',
   ];
 
   /// Schema 2: chat history (text only).
@@ -183,6 +211,11 @@ abstract final class AppDatabase {
             // Schema 3: barcode on food presets.
             await db.execute('ALTER TABLE food_presets ADD COLUMN barcode TEXT');
             await db.execute('CREATE INDEX idx_food_presets_barcode ON food_presets(barcode)');
+          }
+          if (from < 4) {
+            for (final sql in workoutStatements) {
+              await db.execute(sql);
+            }
           }
         },
       ),

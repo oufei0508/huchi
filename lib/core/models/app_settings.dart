@@ -49,6 +49,7 @@ class AppSettings {
     this.body = const BodyProfile(),
     this.persona = AiPersona.defaults,
     this.reminders = const Reminders(),
+    this.gymEquipment = '',
   });
 
   factory AppSettings.defaults(String timeZone) => AppSettings(
@@ -103,8 +104,19 @@ class AppSettings {
       body: BodyProfile.fromMap(map, fallback.body),
       persona: AiPersona.fromMap(map, fallback.persona),
       reminders: Reminders.fromMap(map, fallback.reminders),
+      gymEquipment: _equipment(map[kGymEquipment]) ?? fallback.gymEquipment,
     );
   }
+
+  static String? _equipment(String? raw) {
+    if (raw != null && raw.length > maxEquipment) {
+      throw const FormatException('settings.gym_equipment 太長');
+    }
+    return raw;
+  }
+
+  static const maxEquipment = 500;
+  static const kGymEquipment = 'gym_equipment';
 
   static String? _claudeModel(String? raw) {
     if (raw == null) return null;
@@ -153,6 +165,9 @@ class AppSettings {
   /// Daily reminder times (phones).
   final Reminders reminders;
 
+  /// Equipment the user has, remembered for AI training plans.
+  final String gymEquipment;
+
   AppSettings copyWith({
     String? timeZone,
     int? dayCutoffMinutes,
@@ -165,6 +180,7 @@ class AppSettings {
     BodyProfile? body,
     AiPersona? persona,
     Reminders? reminders,
+    String? gymEquipment,
   }) => AppSettings(
     timeZone: timeZone ?? this.timeZone,
     dayCutoffMinutes: dayCutoffMinutes ?? this.dayCutoffMinutes,
@@ -177,6 +193,7 @@ class AppSettings {
     body: body ?? this.body,
     persona: persona ?? this.persona,
     reminders: reminders ?? this.reminders,
+    gymEquipment: gymEquipment ?? this.gymEquipment,
   );
 
   /// Doubles are written with their shortest round-trip representation, so
@@ -196,5 +213,6 @@ class AppSettings {
     ...body.toMap(),
     ...persona.toMap(),
     ...reminders.toMap(),
+    kGymEquipment: gymEquipment,
   };
 }
