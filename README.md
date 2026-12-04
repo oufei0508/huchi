@@ -13,7 +13,7 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.14.1-D14D7E">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.14.2-D14D7E">
   <img alt="Tests" src="https://img.shields.io/badge/tests-162%20passed-brightgreen">
 </p>
 
@@ -45,7 +45,7 @@
 - 首頁今日熱量與三大營養素完成率、剩餘／超出量、分餐合計，小狐狸會依情況說一句話。
 - 每日營養目標**雙向連動**（4／9／4 kcal/g），全精度儲存、畫面顯示兩位小數。
 - 自訂**換日時間**與 IANA 時區（凌晨宵夜可算前一天），日光節約時間不出錯。
-- 趨勢：體重 7／14／30 日平均、週比較、線性趨勢、體重與體脂折線圖、近 7 日營養。
+- 趨勢（在「體態」分頁）：體重 7／14／30 日平均、週比較、線性趨勢、體重與體脂折線圖、近 7 日營養。
 - **「我的」**：目標體重與日期、身高、年齡、性別、活動量；BMI（國民健康署分級）、基礎代謝（Mifflin–St Jeor）、每日消耗，以及達成目標的建議每日攝取，速度太快會提醒。
 
 ### AI（使用你既有的訂閱，不需要另外付費的 API Key）

@@ -17,6 +17,7 @@ import 'package:shiji/core/models/workout.dart';
 import 'package:shiji/core/services/file_io.dart';
 import 'package:shiji/core/services/secret_store.dart';
 import 'package:shiji/features/ai/ai_provider.dart';
+import 'package:shiji/features/analytics/analytics_page.dart';
 import 'package:shiji/features/ai/chat_page.dart';
 import 'package:shiji/features/ai/claude/claude_provider.dart';
 import 'package:shiji/features/auth/chatgpt_auth.dart';
@@ -316,6 +317,8 @@ void main() {
     await h.start(tester, size: phone);
     expect(find.byType(NavigationBar), findsOneWidget);
     expect(find.byType(NavigationRail), findsNothing);
+    expect(find.descendant(of: find.byType(NavigationBar), matching: find.text('趨勢')), findsNothing);
+    expect(find.byType(NavigationDestination), findsNWidgets(6));
     for (final label in ['今日體重', '7 日平均體重', '體脂率', '今日攝取', '蛋白質', '脂肪', '碳水']) {
       expect(find.text(label), findsWidgets, reason: label);
     }
@@ -332,7 +335,7 @@ void main() {
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.text('分餐合計'), findsOneWidget);
     // Every destination renders without layout errors.
-    for (final tab in ['飲食', '體態', '運動', '趨勢', 'AI', '我的', '首頁']) {
+    for (final tab in ['飲食', '體態', '運動', 'AI', '我的', '首頁']) {
       await tester.tap(find.descendant(of: find.byType(NavigationRail), matching: find.text(tab)));
       await tester.pumpAndSettle();
     }
@@ -341,7 +344,7 @@ void main() {
   testWidgets('phone: every tab lays out without overflow, light and dark', (tester) async {
     final h = Harness();
     await h.start(tester, size: const Size(360, 720));
-    for (final tab in ['飲食', '體態', '運動', '趨勢', 'AI', '我的', '首頁']) {
+    for (final tab in ['飲食', '體態', '運動', 'AI', '我的', '首頁']) {
       await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text(tab)));
       await tester.pumpAndSettle();
     }
@@ -510,7 +513,9 @@ void main() {
       expect(find.textContaining('當日平均'), findsWidgets);
       expect(find.textContaining('健康體位'), findsWidgets);
 
-      await go('趨勢');
+      // Trends live under 體態 now (second sub-tab).
+      await tester.tap(find.descendant(of: find.byType(TabBar), matching: find.text('趨勢')));
+      await tester.pumpAndSettle();
       expect(find.text('體重趨勢'), findsOneWidget);
       expect(find.textContaining('週比較'), findsOneWidget);
       expect(find.textContaining('下降中'), findsOneWidget);
@@ -518,7 +523,12 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('1年'));
       await tester.pumpAndSettle();
-      await reveal(tester, find.text('近 7 日營養'));
+      await tester.scrollUntilVisible(
+        find.text('近 7 日營養'),
+        200,
+        scrollable: find.descendant(of: find.byType(AnalyticsPage), matching: find.byType(Scrollable)).first,
+      );
+      await tester.pumpAndSettle();
       expect(find.textContaining('近 7 天有 5 天有紀錄'), findsOneWidget);
       expect(find.textContaining('無紀錄'), findsWidgets);
 

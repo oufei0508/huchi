@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../features/ai/ai_page.dart';
-import '../features/analytics/analytics_page.dart';
 import '../features/body_metrics/body_page.dart';
+import '../features/body_metrics/body_tabs.dart';
 import '../features/dashboard/dashboard_page.dart';
 import '../features/food_tracking/food_page.dart';
 import '../features/settings/settings_page.dart';
@@ -25,13 +25,12 @@ const _dests = [
   _Dest('飲食', Icons.restaurant_outlined, Icons.restaurant),
   _Dest('體態', Icons.monitor_weight_outlined, Icons.monitor_weight),
   _Dest('運動', Icons.fitness_center_outlined, Icons.fitness_center),
-  _Dest('趨勢', Icons.insights_outlined, Icons.insights),
   _Dest('AI', Icons.auto_awesome_outlined, Icons.auto_awesome),
   _Dest('我的', Icons.person_outline, Icons.person),
 ];
 
 const kWorkoutTab = 3;
-const kAiTab = 5;
+const kAiTab = 4;
 
 /// Responsive frame: sidebar (NavigationRail) on wide screens, bottom
 /// NavigationBar plus fixed quick actions on phones. Both share the same
@@ -51,9 +50,8 @@ class AppShell extends StatelessWidget {
       children: [
         DashboardPage(onOpenAi: () => view.tab = kAiTab),
         const FoodPage(),
-        const BodyPage(),
+        const BodyTabs(),
         const WorkoutPage(),
-        const AnalyticsPage(),
         const AiPage(),
         const SettingsPage(),
       ],
