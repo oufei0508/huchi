@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../app/app_state.dart';
+import '../../core/models/meal_combo.dart';
 import '../../core/models/records.dart';
 import '../../core/services/barcode_lookup.dart';
 import '../../core/services/calculations.dart';
@@ -10,6 +11,7 @@ import '../../core/services/file_io.dart';
 import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
 import 'barcode_scan.dart';
+import 'meal_combos.dart';
 
 /// Values a new entry can be pre-filled with (copy one entry, AI draft…).
 class FoodPrefill {
@@ -224,6 +226,12 @@ class _FoodEntryFormState extends State<FoodEntryForm> {
     }
   }
 
+  /// Adds every food of a combo (after a preview) and closes the form.
+  Future<void> _useCombo(MealCombo c) async {
+    final added = await addMealCombo(context, c, day: _day, meal: _meal);
+    if (added && mounted) Navigator.pop(context, true);
+  }
+
   void _useRecent(FoodEntry e) {
     setState(() {
       _presetId = e.presetId;
@@ -341,6 +349,8 @@ class _FoodEntryFormState extends State<FoodEntryForm> {
               .toList();
     final frequent = state.presets.take(8).toList();
     final recent = state.recentFoods(limit: 8);
+    // Only on an untouched form: a combo writes its own entries.
+    final combos = widget.prefill == null ? state.combos.take(8).toList() : const <MealCombo>[];
 
     return Scaffold(
       appBar: AppBar(
@@ -374,7 +384,19 @@ class _FoodEntryFormState extends State<FoodEntryForm> {
               onSelectionChanged: (s) => setState(() => _meal = s.first),
             ),
             gap,
-            if (!_isEdit && (frequent.isNotEmpty || recent.isNotEmpty)) ...[
+            if (!_isEdit && (combos.isNotEmpty || frequent.isNotEmpty || recent.isNotEmpty)) ...[
+              if (combos.isNotEmpty)
+                _QuickRow(
+                  label: '組合',
+                  children: [
+                    for (final c in combos)
+                      ActionChip(
+                        avatar: const Icon(Icons.bookmark, size: 16),
+                        label: Text(c.name),
+                        onPressed: _saving ? null : () => _useCombo(c),
+                      ),
+                  ],
+                ),
               if (frequent.isNotEmpty)
                 _QuickRow(
                   label: '常用',

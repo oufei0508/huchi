@@ -10,12 +10,15 @@ import '../../core/services/csv_export.dart';
 import '../../core/services/day_boundary.dart';
 import '../../core/services/file_io.dart';
 import '../../core/services/goal_linker.dart';
+import '../../core/services/update_check.dart';
 import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fox_mascot.dart';
+import '../../widgets/update_banner.dart';
 import '../ai/provider_cards.dart';
 import '../cloud/cloud_section.dart';
 import '../me/me_sections.dart';
+import '../me/support_card.dart';
 import 'reminder_section.dart';
 import '../cloud/recovery_store.dart';
 
@@ -469,9 +472,10 @@ class _SettingsPageState extends State<SettingsPage> {
               const SizedBox(height: 8),
               Text(
                 '資料存放在這台裝置的 SQLite，所有紀錄、圖表與計算都可離線使用；'
-                '只有 AI 分析與 Google 雲端備份需要網路。本程式提供的是紀錄與計算工具，不是醫療建議。',
+                '只有 AI、條碼查詢、Google 雲端備份與檢查新版需要網路。本程式提供的是紀錄與計算工具，不是醫療建議。',
                 style: t.textTheme.bodySmall?.copyWith(color: muted),
               ),
+              const _UpdateRow(),
               const SizedBox(height: 8),
               Text(
                 '程式碼以 MIT 授權公開；小狐狸的圖保留所有權利。',
@@ -490,7 +494,54 @@ class _SettingsPageState extends State<SettingsPage> {
             ],
           ),
         ),
+        const SupportCard(),
         if (!isWide(context)) const SizedBox(height: 24),
+      ],
+    );
+  }
+}
+
+/// 「檢查新版」 in 「關於」: the automatic check and a manual one.
+class _UpdateRow extends StatelessWidget {
+  const _UpdateRow();
+
+  Future<void> _check(BuildContext context) async {
+    final update = context.read<UpdateCheck>();
+    final found = await update.check();
+    if (!context.mounted) return;
+    showMessage(context, switch (found) {
+      true => '有新版 ${update.newer}，按「下載新版」前往',
+      false => '已經是最新版',
+      null => '現在查不到，請確認網路後再試',
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = context.watch<AppState>();
+    final update = context.watch<UpdateCheck>();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('自動檢查新版'),
+          subtitle: const Text('開啟 App 時向 GitHub 查一次版本，不傳送任何個人資料'),
+          value: state.settings.checkUpdates,
+          onChanged: (v) => state.saveSettings(state.settings.copyWith(checkUpdates: v)),
+        ),
+        if (update.newer != null)
+          FilledButton.icon(
+            onPressed: () => openReleasePage(context),
+            icon: const Icon(Icons.system_update_alt),
+            label: Text('下載新版 ${update.newer}'),
+          )
+        else
+          OutlinedButton.icon(
+            onPressed: update.checking ? null : () => _check(context),
+            icon: const Icon(Icons.refresh),
+            label: Text(update.checking ? '檢查中…' : '檢查新版'),
+          ),
       ],
     );
   }
@@ -512,6 +563,11 @@ class _Help extends StatelessWidget {
           '右上選單可「複製前一天」「複製上一餐」，會先顯示筆數與合計並可指定餐別；每筆紀錄的選單可「複製一筆」。',
     ),
     (
+      '常吃組合',
+      '常一起吃的東西（例如蛋餅＋豆漿）記過一次後，按那一餐標題旁的書籤圖示就能存成組合。'
+          '之後在「新增飲食」上方的「組合」點一下，整組一次加入。改名或刪除在飲食頁右上選單的「常吃組合」。',
+    ),
+    (
       '體重、體脂、BMI',
       '同一天量多次會先取當日平均，再計算 7／14／30 日平均與週比較；沒量的日子不補 0、也不沿用前值。'
           'BMI＝體重(kg)÷身高(m)²；脂肪量＝體重×體脂率。體脂率請輸入體脂計或報告上的量測值。',
@@ -531,7 +587,8 @@ class _Help extends StatelessWidget {
       '在 AI 頁或設定頁選擇分析來源：「GPT 訂閱」以 ChatGPT 帳號在瀏覽器登入並讀取模型；'
           '「Claude 訂閱」使用這台電腦上已登入的官方 Claude Code（目前只有 Windows 版可用）。'
           '兩者各自登入、可隨時切換，失敗時不會自動改用另一個。'
-          '結果只是草稿，可逐項修改，按「確認寫入」才會存成正式紀錄；體脂報告讀取同樣要你核對後儲存。',
+          '結果只是草稿，可逐項修改，按「確認寫入」才會存成正式紀錄；體脂報告讀取同樣要你核對後儲存。'
+          '聊天的回答下方按「記到今天」，會把那則回答整理成清單，核對後直接寫入今天。',
     ),
     (
       '備份與跨裝置',

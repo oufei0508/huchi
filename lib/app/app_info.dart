@@ -7,7 +7,13 @@
 ///   Return deep link      : huchi://auth/return
 abstract final class AppInfo {
   static const name = '狐吃';
-  static const version = '1.15.1';
+  static const version = '1.16.0';
   static const returnScheme = 'huchi';
   static const returnLink = '$returnScheme://auth/return';
+
+  /// GitHub project: releases are looked up and opened here.
+  static const repository = 'oufei0508/huchi';
+
+  /// 「請我喝杯咖啡」 page (https). While empty, the support card is not shown.
+  static const sponsorUrl = String.fromEnvironment('HUCHI_SPONSOR_URL');
 }

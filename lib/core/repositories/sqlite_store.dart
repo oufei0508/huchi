@@ -2,6 +2,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:uuid/uuid.dart';
 
 import '../models/app_settings.dart';
+import '../models/meal_combo.dart';
 import '../models/records.dart';
 import '../models/workout.dart';
 import 'repositories.dart';
@@ -20,6 +21,7 @@ class SqliteStore implements DataStore {
     chat = _SqliteChat(this);
     workouts = _SqliteWorkouts(this);
     workoutPlans = _SqliteWorkoutPlans(this);
+    mealCombos = _SqliteMealCombos(this);
   }
 
   final Database db;
@@ -45,6 +47,8 @@ class SqliteStore implements DataStore {
   late final WorkoutRepository workouts;
   @override
   late final WorkoutPlanRepository workoutPlans;
+  @override
+  late final MealComboRepository mealCombos;
 
   Future<void> _upsert(String table, Map<String, Object?> row) =>
       db.insert(table, row, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -342,6 +346,23 @@ class _SqliteWorkouts implements WorkoutRepository {
 
   @override
   Future<void> softDelete(String id) => s._softDelete(Tables.workouts, id);
+}
+
+class _SqliteMealCombos implements MealComboRepository {
+  _SqliteMealCombos(this.s);
+  final SqliteStore s;
+
+  @override
+  Future<List<MealCombo>> all() async => [
+    for (final r in await s._live(Tables.mealCombos, orderBy: 'updated_at DESC'))
+      MealCombo.fromRow(r),
+  ];
+
+  @override
+  Future<void> upsert(MealCombo combo) => s._upsert(Tables.mealCombos, combo.toRow());
+
+  @override
+  Future<void> softDelete(String id) => s._softDelete(Tables.mealCombos, id);
 }
 
 class _SqliteWorkoutPlans implements WorkoutPlanRepository {

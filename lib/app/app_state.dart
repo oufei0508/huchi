@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/models/app_settings.dart';
+import '../core/models/meal_combo.dart';
 import '../core/models/records.dart';
 import '../core/models/workout.dart';
 import '../core/repositories/repositories.dart';
@@ -77,6 +78,7 @@ class AppState extends ChangeNotifier {
   List<AiAnalysis> _analyses = const [];
   List<Workout> _workouts = const [];
   List<WorkoutPlan> _plans = const [];
+  List<MealCombo> _combos = const [];
 
   AppSettings get settings => _settings;
   DayClock get clock => _clock;
@@ -93,6 +95,9 @@ class AppState extends ChangeNotifier {
 
   /// Most recently changed first.
   List<WorkoutPlan> get plans => _plans;
+
+  /// Meals eaten often; most recently used first.
+  List<MealCombo> get combos => _combos;
 
   LogDay get today => _clock.dayOf(now());
 
@@ -111,6 +116,7 @@ class AppState extends ChangeNotifier {
     _analyses = await store.aiAnalyses.recent();
     _workouts = await store.workouts.all();
     _plans = await store.workoutPlans.all();
+    _combos = await store.mealCombos.all();
     notifyListeners();
   }
 
@@ -322,6 +328,67 @@ class AppState extends ChangeNotifier {
     await store.foodEntries.insertAll(copies);
     await load();
     return copies.length;
+  }
+
+  /// Saves several new entries together: all of them or none.
+  Future<void> addEntries(List<FoodEntry> entries) async {
+    if (entries.isEmpty) return;
+    await store.foodEntries.insertAll(entries);
+    await load();
+  }
+
+  // --------------------------------------------------------------- combos
+
+  /// Saves [items] as a combo. A combo with the same name is replaced.
+  Future<void> saveCombo(String name, List<ComboItem> items) async {
+    final n = name.trim();
+    final same = comboNamed(n);
+    await store.mealCombos.upsert(
+      same?.copyWith(items: items, meta: same.meta.touched(now())) ??
+          MealCombo(id: SqliteStore.newId(), meta: RecordMeta.fresh(now()), name: n, items: items),
+    );
+    await load();
+  }
+
+  MealCombo? comboNamed(String name) {
+    final n = name.trim().toLowerCase();
+    for (final c in _combos) {
+      if (c.name.trim().toLowerCase() == n) return c;
+    }
+    return null;
+  }
+
+  Future<void> renameCombo(MealCombo combo, String name) async {
+    await store.mealCombos.upsert(
+      combo.copyWith(name: name.trim(), meta: combo.meta.touched(now())),
+    );
+    await load();
+  }
+
+  Future<void> deleteCombo(String id) async {
+    await store.mealCombos.softDelete(id);
+    await load();
+  }
+
+  /// Adds every food of [combo] to [day] and moves the combo to the front.
+  Future<int> useCombo(MealCombo combo, {required LogDay day, required MealType meal}) async {
+    final base = defaultInstant(day);
+    await store.foodEntries.insertAll([
+      for (final (i, c) in combo.items.indexed)
+        newEntry(
+          day: day,
+          meal: meal,
+          name: c.name,
+          amount: c.amount,
+          unit: c.unit,
+          nutrition: c.nutrition,
+          // Keep the order while staying inside the target day.
+          eatenAt: base.add(Duration(milliseconds: i)),
+        ),
+    ]);
+    await store.mealCombos.upsert(combo.copyWith(meta: combo.meta.touched(now())));
+    await load();
+    return combo.items.length;
   }
 
   /// Distinct recently eaten foods (latest first) for one-tap re-entry.

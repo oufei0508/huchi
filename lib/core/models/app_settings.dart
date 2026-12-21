@@ -50,6 +50,8 @@ class AppSettings {
     this.persona = AiPersona.defaults,
     this.reminders = const Reminders(),
     this.gymEquipment = '',
+    this.checkUpdates = true,
+    this.skippedUpdate = '',
   });
 
   factory AppSettings.defaults(String timeZone) => AppSettings(
@@ -105,6 +107,13 @@ class AppSettings {
       persona: AiPersona.fromMap(map, fallback.persona),
       reminders: Reminders.fromMap(map, fallback.reminders),
       gymEquipment: _equipment(map[kGymEquipment]) ?? fallback.gymEquipment,
+      checkUpdates: switch (map[kCheckUpdates]) {
+        null => fallback.checkUpdates,
+        '1' => true,
+        '0' => false,
+        _ => throw const FormatException('settings.check_updates 無效'),
+      },
+      skippedUpdate: _version(map[kSkippedUpdate]) ?? fallback.skippedUpdate,
     );
   }
 
@@ -115,6 +124,15 @@ class AppSettings {
     return raw;
   }
 
+  static String? _version(String? raw) {
+    if (raw != null && raw.length > 20) {
+      throw const FormatException('settings.skipped_update 無效');
+    }
+    return raw;
+  }
+
+  static const kCheckUpdates = 'check_updates';
+  static const kSkippedUpdate = 'skipped_update';
   static const maxEquipment = 500;
   static const kGymEquipment = 'gym_equipment';
 
@@ -168,6 +186,12 @@ class AppSettings {
   /// Equipment the user has, remembered for AI training plans.
   final String gymEquipment;
 
+  /// Look once per start whether a newer version is published.
+  final bool checkUpdates;
+
+  /// A newer version the user chose not to be told about again.
+  final String skippedUpdate;
+
   AppSettings copyWith({
     String? timeZone,
     int? dayCutoffMinutes,
@@ -181,6 +205,8 @@ class AppSettings {
     AiPersona? persona,
     Reminders? reminders,
     String? gymEquipment,
+    bool? checkUpdates,
+    String? skippedUpdate,
   }) => AppSettings(
     timeZone: timeZone ?? this.timeZone,
     dayCutoffMinutes: dayCutoffMinutes ?? this.dayCutoffMinutes,
@@ -194,6 +220,8 @@ class AppSettings {
     persona: persona ?? this.persona,
     reminders: reminders ?? this.reminders,
     gymEquipment: gymEquipment ?? this.gymEquipment,
+    checkUpdates: checkUpdates ?? this.checkUpdates,
+    skippedUpdate: skippedUpdate ?? this.skippedUpdate,
   );
 
   /// Doubles are written with their shortest round-trip representation, so
@@ -214,5 +242,7 @@ class AppSettings {
     ...persona.toMap(),
     ...reminders.toMap(),
     kGymEquipment: gymEquipment,
+    kCheckUpdates: checkUpdates ? '1' : '0',
+    kSkippedUpdate: skippedUpdate,
   };
 }

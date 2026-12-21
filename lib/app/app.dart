@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -14,6 +15,7 @@ import '../core/services/device_zone.dart';
 import '../core/services/file_io.dart';
 import '../core/services/reminder_scheduler.dart';
 import '../core/services/secret_store.dart';
+import '../core/services/update_check.dart';
 import '../features/ai/ai_provider.dart';
 import '../features/ai/chatgpt_provider.dart';
 import '../features/ai/claude/claude_provider.dart';
@@ -42,6 +44,7 @@ class AppDependencies {
     required this.fileIo,
     BarcodeLookup? barcodeLookup,
     ReminderScheduler? reminderScheduler,
+    this.updateClient,
   }) : barcodeLookup = barcodeLookup ?? BarcodeLookup(),
        reminderScheduler = reminderScheduler ?? LocalNotificationScheduler();
 
@@ -56,11 +59,15 @@ class AppDependencies {
   final BarcodeLookup barcodeLookup;
   final ReminderScheduler reminderScheduler;
 
+  /// Network used by the version check; null = the real one.
+  final http.Client? updateClient;
+
   static Future<bool> _openBrowser(Uri url) =>
       launchUrl(url, mode: LaunchMode.externalApplication);
 
-  /// Production wiring. Start-up reads only local storage: no network call
-  /// is made until the user asks for AI or cloud features.
+  /// Production wiring. Start-up reads only local storage and never waits for
+  /// the network; the one request made without asking is the version check
+  /// (can be switched off, sends nothing about the user).
   static Future<AppDependencies> create() async {
     final dir = await AppDatabase.dataDirectory();
     final store = SqliteStore(await AppDatabase.open());
@@ -140,6 +147,10 @@ class ShijiApp extends StatelessWidget {
       Provider<BarcodeLookup>.value(value: deps.barcodeLookup),
       ChangeNotifierProvider(
         create: (_) => ReminderService(state: deps.state, scheduler: deps.reminderScheduler)..start(),
+        lazy: false,
+      ),
+      ChangeNotifierProvider(
+        create: (_) => UpdateCheck(state: deps.state, client: deps.updateClient)..start(),
         lazy: false,
       ),
     ],

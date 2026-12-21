@@ -13,8 +13,8 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.15.1-D14D7E">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-174%20passed-brightgreen">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.16.0-D14D7E">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-185%20passed-brightgreen">
 </p>
 
 ---
@@ -24,16 +24,17 @@
 | 首頁 | 飲食 | 體態 |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/home.png" width="240"> | <img src="docs/screenshots/food.png" width="240"> | <img src="docs/screenshots/body.png" width="240"> |
-| **趨勢** | **我的** | **AI** |
-| <img src="docs/screenshots/trends.png" width="240"> | <img src="docs/screenshots/me.png" width="240"> | <img src="docs/screenshots/ai.png" width="240"> |
+| **常吃組合** | **聊天記到今天** | **AI** |
+| <img src="docs/screenshots/combo.png" width="240"> | <img src="docs/screenshots/record.png" width="240"> | <img src="docs/screenshots/ai.png" width="240"> |
 
-<sub>截圖為 Android 模擬器上的示範資料（`tool/make_demo_db.dart` 產生）。</sub>
+<sub>截圖為 Android 模擬器上的示範資料（`tool/make_demo_db.dart` 產生），AI 回覆為預設文字。</sub>
 
 ## 功能
 
 ### 記錄（全部離線可用）
 - **飲食**：早餐／午餐／晚餐／點心，份量與熱量、蛋白質、脂肪、碳水（選填纖維、糖、鈉）；改份量時營養依比例換算。
 - **快速輸入**：常用與最近食物一鍵帶入、食品庫自動累積、複製前一天／上一餐／單筆、補登任一天。
+- **常吃組合**：把記過的一餐（例如蛋餅＋豆漿）存成組合，之後在「新增飲食」上方點一下整組加入。
 - **掃條碼**：手機用相機掃包裝條碼（電腦可手動輸入），從 [Open Food Facts](https://world.openfoodfacts.org) 帶入營養；查不到時手動輸入一次，下次掃描就直接從食品庫帶入。只送出條碼號碼。
 - **定時提醒**（Android）：早餐、午餐、晚餐、量體重，各自開關與時間；通知用你設定的 AI 人設口吻。
 - **體態**：體重、體脂率；自動算 BMI 與脂肪量，同一天多筆先取平均。
@@ -57,7 +58,7 @@
 - **體脂報告讀取**：只讀報告上印出的數字，核對後才儲存。
 - **拍照記運動**：拍跑步機、飛輪等的結算畫面讀出時間、距離、消耗；拍重訓器材認出名稱，組數重量自己補。核對後才儲存。
 - **AI 排菜單**：寫下或拍下你有的器材，選目標、時間、程度，AI 排一份單次菜單，修改後再存。器材描述會記住。
-- **問小狐狸**：買鹹水雞、滷味、便當前即時問熱量與怎麼點，她看得到你今天、昨天吃的每一項、還剩多少額度、每日與每週平均、今天的運動；可附照片，答案可一鍵帶去分析記錄。聊天**依日期存檔、只存文字**。
+- **問小狐狸**：買鹹水雞、滷味、便當前即時問熱量與怎麼點，她看得到你今天、昨天吃的每一項、還剩多少額度、每日與每週平均、今天的運動；可附照片。回答下方按**「記到今天」**，AI 會把那則回答整理成清單，核對份量與餐別後直接寫入。聊天**依日期存檔、只存文字**。
 - 手機可直接拍照，照片送出前自動縮到長邊 2048 px。
 - **AI 人設**：每位使用者可以自己設定助手——名字、怎麼稱呼你、自稱、個性（嘴硬小惡魔／溫柔鼓勵／專業營養師／簡潔直接／自訂描述）、吐槽程度、回答長度、頭像（小狐狸／自己的圖片／不顯示），以及飲食偏好與限制（素食、不吃牛、控糖、過敏備註…），聊天推薦會避開不符合的食物。「不評論身材體重」「不做醫療診斷」兩條規則固定，優先於自訂個性。
 
@@ -69,6 +70,7 @@
 
 ### 介面
 - 小狐狸主題：櫻花粉配色、淺色／深色、三種表情；她只吐槽「忘了記錄」「熬夜」，**從不評論身材**（有測試守著）。
+- 有新版時首頁會提醒，點一下前往下載頁（可略過該版，也可以關閉檢查）。
 - 手機用底部導覽、寬螢幕用側邊導覽；App 內使用說明；所有輸入都有檢查。
 
 ## 下載與安裝
@@ -127,7 +129,7 @@ lib/
 │   ├── me/              「我的」頁
 │   └── settings/        設定
 └── widgets/             共用元件、小狐狸
-test/                    單元與畫面測試（174 項）
+test/                    單元與畫面測試（185 項）
 integration_test/        Windows 原生流程測試
 design/fox/              小狐狸原圖、作圖需求與製作報告
 tool/                    建置、圖示、示範資料腳本
@@ -142,12 +144,14 @@ docs/                    開發手冊、Google 雲端設定、測試報告
 - AI 分析只會把你當下送出的照片或文字傳給**你選擇的**訂閱服務；聊天時另外附上今天與昨天吃的項目、前 7 天每日合計、本週與上週平均、今天的運動和目標（不含體重與體脂）；趨勢摘要只傳彙總平均。
 - 雲端備份只放在**你自己的** Google 雲端硬碟 App 專用資料夾，其他 App 看不到。
 - 照片不會存進資料庫；分析紀錄只保留圖片的 SHA-256 指紋。
+- 開啟 App 時會向 GitHub 查一次有沒有新版（不含你的任何資料），可在「我的 → 關於」關閉。
+- 完整內容見[隱私權政策](https://oufei0508.github.io/huchi/privacy.html)。
 
 ## 已知限制
 
 - Claude 訂閱只能在 Windows 使用（需要官方 Claude Code；Anthropic 不允許第三方 App 代為登入 Claude 帳號）。
 - 「Sign in with ChatGPT」在 OpenAI 端屬預覽功能，能否使用取決於帳號方案與額度。
-- Google 雲端備份目前只開放給開發者加入的測試帳號（OAuth 同意畫面是「測試」狀態）；其他人請用本機備份檔，或照 [設定說明](docs/GOOGLE_DRIVE_SETUP.md) 建立自己的用戶端並從原始碼建置。授權約 7 天需重新登入一次；要正式發布需要放在自有網域的首頁與隱私權政策。
+- 從原始碼自行建置的版本沒有內建 Google 用戶端，要用雲端備份請照 [設定說明](docs/GOOGLE_DRIVE_SETUP.md) 建立自己的；官方安裝檔可以直接登入。
 - iOS 版的專案設定已建立，但尚未在 macOS／Xcode 上編譯驗證。
 - 營養與能量數字都是估計值，不能取代醫師或營養師的建議。
 

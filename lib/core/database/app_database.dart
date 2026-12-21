@@ -11,7 +11,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 /// created_at / updated_at / deleted_at / sync_version so records can be
 /// merged across devices later. Times are UTC milliseconds since epoch.
 abstract final class AppDatabase {
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
   static const fileName = 'shiji.db';
 
   static const _meta = '''
@@ -89,6 +89,16 @@ abstract final class AppDatabase {
     ...chatStatements,
     'CREATE INDEX idx_food_presets_barcode ON food_presets(barcode)',
     ...workoutStatements,
+    ...comboStatements,
+  ];
+
+  /// Schema 5: meals eaten often.
+  static const comboStatements = [
+    '''CREATE TABLE meal_combos(
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    items_json TEXT NOT NULL,
+    $_meta)''',
   ];
 
   /// Schema 4: workouts and training plans.
@@ -214,6 +224,11 @@ abstract final class AppDatabase {
           }
           if (from < 4) {
             for (final sql in workoutStatements) {
+              await db.execute(sql);
+            }
+          }
+          if (from < 5) {
+            for (final sql in comboStatements) {
               await db.execute(sql);
             }
           }

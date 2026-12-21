@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 
 import '../database/app_database.dart';
 import '../models/app_settings.dart';
+import '../models/meal_combo.dart';
 import '../models/records.dart';
 import '../models/workout.dart';
 import '../repositories/repositories.dart';
@@ -34,6 +35,7 @@ class BackupBundle {
     Tables.chatMessages: '聊天紀錄',
     Tables.workouts: '運動紀錄',
     Tables.workoutPlans: '訓練菜單',
+    Tables.mealCombos: '常吃組合',
   };
 
   String get summary => [
@@ -45,6 +47,7 @@ class BackupBundle {
       Tables.chatMessages,
       Tables.workouts,
       Tables.workoutPlans,
+      Tables.mealCombos,
     ])
       '${tableLabels[t]} ${counts[t]} 筆',
   ].join('、');
@@ -167,6 +170,7 @@ class BackupService {
         Tables.chatMessages => ChatMessage.fromRow(r).toRow(),
         Tables.workouts => Workout.fromRow(r).toRow(),
         Tables.workoutPlans => WorkoutPlan.fromRow(r).toRow(),
+        Tables.mealCombos => MealCombo.fromRow(r).toRow(),
         _ => throw FormatException('未知的資料表 $table'),
       };
 

@@ -9,6 +9,7 @@ import '../../core/services/calculations.dart';
 import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fox_mascot.dart';
+import '../../widgets/update_banner.dart';
 import '../analytics/week_card.dart';
 import '../body_metrics/body_page.dart';
 import '../food_tracking/food_page.dart';
@@ -247,6 +248,7 @@ class DashboardPage extends StatelessWidget {
 
     return PageBody(
       children: [
+        const UpdateBanner(),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
           child: Row(

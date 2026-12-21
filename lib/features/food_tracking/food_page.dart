@@ -11,6 +11,7 @@ import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
 import '../analytics/week_card.dart';
 import 'food_entry_form.dart';
+import 'meal_combos.dart';
 import 'preset_library.dart';
 
 /// Opens the add-food form for the day / meal the food page is showing.
@@ -168,6 +169,12 @@ class _FoodPageState extends State<FoodPage> {
                       state.lastMealBefore(state.defaultInstant(day)),
                       '上一餐',
                     );
+                  case 'combos':
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => MealCombosPage(day: day, meal: filter),
+                      ),
+                    );
                   case 'library':
                     Navigator.of(context).push(
                       MaterialPageRoute(
@@ -193,6 +200,13 @@ class _FoodPageState extends State<FoodPage> {
                   child: ListTile(
                     leading: Icon(Icons.restaurant),
                     title: Text('複製上一餐'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'combos',
+                  child: ListTile(
+                    leading: Icon(Icons.bookmarks_outlined),
+                    title: Text('常吃組合'),
                   ),
                 ),
                 const PopupMenuItem(
@@ -293,7 +307,7 @@ class _FoodPageState extends State<FoodPage> {
               icon: Icons.ramen_dining_outlined,
               text: q.isNotEmpty || filter != null
                   ? '沒有符合條件的紀錄'
-                  : '這一天還沒有飲食紀錄。\n可新增、複製前一天或上一餐。',
+                  : '這一天還沒有飲食紀錄。\n可新增、複製前一天或上一餐，或加入常吃組合。',
             ),
           )
         else if (searchingAll)
@@ -325,12 +339,29 @@ class _FoodPageState extends State<FoodPage> {
                   title: m.label,
                   trailing: Padding(
                     // The card is tight on the right for the ⋮ buttons.
-                    padding: const EdgeInsets.only(left: 8, right: 12),
-                    child: Text(
-                      '${fmt(summary.byMeal[m]!.calories, digits: 0)} kcal',
-                      style: t.textTheme.labelLarge?.copyWith(
-                        color: t.colorScheme.onSurfaceVariant,
-                      ),
+                    padding: const EdgeInsets.only(left: 8),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${fmt(summary.byMeal[m]!.calories, digits: 0)} kcal',
+                          style: t.textTheme.labelLarge?.copyWith(
+                            color: t.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        // The whole meal, even while a search hides part of it.
+                        if (dayEntries.where((e) => e.meal == m).length > 1)
+                          IconButton(
+                            tooltip: '把${m.label}存成常吃組合',
+                            icon: const Icon(Icons.bookmark_add_outlined),
+                            onPressed: () => saveMealAsCombo(
+                              context,
+                              dayEntries.where((e) => e.meal == m).toList(),
+                            ),
+                          )
+                        else
+                          const SizedBox(width: 12),
+                      ],
                     ),
                   ),
                   padding: const EdgeInsets.fromLTRB(16, 16, 4, 8),

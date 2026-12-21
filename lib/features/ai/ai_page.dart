@@ -18,6 +18,7 @@ import '../body_metrics/body_page.dart';
 import 'ai_provider.dart';
 import 'chat_page.dart';
 import 'claude/claude_provider.dart';
+import 'food_draft.dart';
 import 'provider_cards.dart';
 
 /// AI page: choice of analysis source (GPT plan / Claude plan), each with its
@@ -145,16 +146,11 @@ class _AiPageState extends State<AiPage> {
     });
   }
 
-  Future<void> _openChat(AiProviderKind kind) async {
-    final text = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (_) => ChatPage(provider: _provider, model: _model, sourceLabel: kind.label),
-      ),
-    );
-    if (text == null || !mounted) return;
-    setState(() => _desc.text = text);
-    showMessage(context, '已帶入下方「食物分析」，確認描述後按「開始分析」');
-  }
+  Future<void> _openChat(AiProviderKind kind) => Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => ChatPage(provider: _provider, model: _model, sourceLabel: kind.label),
+    ),
+  );
 
   /// One fingerprint for the whole set (a single photo keeps its own hash).
   static String? _imagesSha256(List<AiImage> images) {
@@ -263,27 +259,7 @@ class _AiPageState extends State<AiPage> {
       action: '確認寫入',
     );
     if (!ok || !mounted) return;
-    for (final d in draft) {
-      await state.addEntry(
-        state.newEntry(
-          day: day,
-          meal: meal,
-          name: d.name,
-          amount: d.amount,
-          unit: d.unit,
-          nutrition: Nutrition(
-            calories: d.calories,
-            protein: d.protein,
-            fat: d.fat,
-            carbs: d.carbs,
-          ),
-          note: 'AI 估算（${AiProviderKind.labelFor(record.provider)}）',
-          aiAnalysisId: record.id,
-        ),
-        remember: false,
-      );
-    }
-    await state.resolveAnalysis(record, AiStatus.confirmed);
+    await saveFoodDraft(state, items: draft, record: record, day: day, meal: meal);
     if (!mounted) return;
     setState(() {
       _draft = null;
@@ -305,14 +281,6 @@ class _AiPageState extends State<AiPage> {
         _draftRecord = null;
       });
     }
-  }
-
-  Future<void> _editDraftItem(FoodEstimate item) async {
-    await showDialog<void>(
-      context: context,
-      builder: (_) => _EstimateDialog(item: item),
-    );
-    if (mounted) setState(() {});
   }
 
   Future<void> _readReport({bool camera = false}) =>
@@ -695,54 +663,12 @@ class _AiPageState extends State<AiPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'AI 估算可能有誤。請逐項檢查、點選修改，按「確認寫入」後才會成為正式飲食紀錄。',
-                  style: t.textTheme.bodySmall?.copyWith(
-                    color: t.colorScheme.primary,
-                  ),
-                ),
-                for (final d in _draft!)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${d.name}　${fmt(d.amount)}${d.unit}'),
-                    subtitle: Text(
-                      '${fmt(d.calories, digits: 0)} kcal · 蛋白 ${fmt(d.protein)} · '
-                      '脂肪 ${fmt(d.fat)} · 碳水 ${fmt(d.carbs)}',
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: '修改',
-                          icon: const Icon(Icons.edit_outlined),
-                          onPressed: () => _editDraftItem(d),
-                        ),
-                        IconButton(
-                          tooltip: '移除',
-                          icon: const Icon(Icons.close),
-                          onPressed: () => setState(() => _draft!.remove(d)),
-                        ),
-                      ],
-                    ),
-                    onTap: () => _editDraftItem(d),
-                  ),
-                if (_draftNotes.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4, bottom: 8),
-                    child: Text(
-                      '說明：$_draftNotes',
-                      style: t.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
-                  ),
-                DropdownButtonFormField<MealType?>(
-                  initialValue: _draftMeal,
-                  decoration: const InputDecoration(labelText: '寫入餐別'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('依目前時間自動判斷')),
-                    for (final m in MealType.values)
-                      DropdownMenuItem(value: m, child: Text(m.label)),
-                  ],
-                  onChanged: (v) => setState(() => _draftMeal = v),
+                FoodDraftEditor(
+                  items: _draft!,
+                  notes: _draftNotes,
+                  meal: _draftMeal,
+                  onMeal: (v) => setState(() => _draftMeal = v),
+                  onChanged: () => setState(() {}),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -835,130 +761,6 @@ class _AiPageState extends State<AiPage> {
           ),
         ],
         if (!isWide(context)) const SizedBox(height: 24),
-      ],
-    );
-  }
-}
-
-class _EstimateDialog extends StatefulWidget {
-  const _EstimateDialog({required this.item});
-  final FoodEstimate item;
-
-  @override
-  State<_EstimateDialog> createState() => _EstimateDialogState();
-}
-
-class _EstimateDialogState extends State<_EstimateDialog> {
-  final _form = GlobalKey<FormState>();
-  late final _name = TextEditingController(text: widget.item.name);
-  late final _amount = _c(widget.item.amount);
-  late final _unit = TextEditingController(text: widget.item.unit);
-  late final _kcal = _c(widget.item.calories);
-  late final _p = _c(widget.item.protein);
-  late final _f = _c(widget.item.fat);
-  late final _carb = _c(widget.item.carbs);
-
-  static TextEditingController _c(double v) =>
-      TextEditingController(text: fmt(v, digits: 2));
-
-  @override
-  void dispose() {
-    for (final c in [_name, _amount, _unit, _kcal, _p, _f, _carb]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  void _apply() {
-    if (!_form.currentState!.validate()) return;
-    double v(TextEditingController c) => Validation.parseNumber(c.text)!;
-    widget.item
-      ..name = _name.text.trim()
-      ..amount = v(_amount)
-      ..unit = _unit.text.trim()
-      ..calories = v(_kcal)
-      ..protein = v(_p)
-      ..fat = v(_f)
-      ..carbs = v(_carb);
-    Navigator.pop(context);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    Widget pair(Widget a, Widget b) => Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [Expanded(child: a), gap, Expanded(child: b)],
-      ),
-    );
-    return AlertDialog(
-      title: const Text('修改估算'),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _form,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: _name,
-                  decoration: const InputDecoration(labelText: '食物名稱'),
-                  validator: (v) => Validation.name(v, label: '食物名稱'),
-                ),
-                pair(
-                  NumberField(
-                    controller: _amount,
-                    label: '份量',
-                    validator: Validation.amount,
-                  ),
-                  TextFormField(
-                    controller: _unit,
-                    decoration: const InputDecoration(labelText: '單位'),
-                    validator: Validation.unit,
-                  ),
-                ),
-                pair(
-                  NumberField(
-                    controller: _kcal,
-                    label: '熱量',
-                    suffix: 'kcal',
-                    validator: Validation.calories,
-                  ),
-                  NumberField(
-                    controller: _p,
-                    label: '蛋白質',
-                    suffix: 'g',
-                    validator: (v) => Validation.macro(v, '蛋白質'),
-                  ),
-                ),
-                pair(
-                  NumberField(
-                    controller: _f,
-                    label: '脂肪',
-                    suffix: 'g',
-                    validator: (v) => Validation.macro(v, '脂肪'),
-                  ),
-                  NumberField(
-                    controller: _carb,
-                    label: '碳水',
-                    suffix: 'g',
-                    last: true,
-                    validator: (v) => Validation.macro(v, '碳水'),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
-        ),
-        FilledButton(onPressed: _apply, child: const Text('套用')),
       ],
     );
   }

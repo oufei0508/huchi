@@ -19,6 +19,11 @@ void main() {
       expect(AppColors.contrast(icon, bar.indicatorColor!), greaterThanOrEqualTo(4.5));
       expect(theme.navigationRailTheme.selectedIconTheme!.color, icon);
       expect(AppColors.contrast(s.onSecondaryContainer, s.secondaryContainer), greaterThanOrEqualTo(6));
+      expect(
+        AppColors.contrast(s.onPrimaryContainer, s.primaryContainer),
+        greaterThanOrEqualTo(4.5),
+        reason: 'own messages in the chat',
+      );
     });
   }
 

@@ -14,6 +14,13 @@ class AiException implements Exception {
   String toString() => message;
 }
 
+/// The model answered, but there is no food in what it was given.
+class NoFoodFound extends AiException {
+  NoFoodFound(this.notes)
+    : super(notes.isEmpty ? 'AI 沒有辨識出任何食物' : 'AI 無法辨識食物：$notes');
+  final String notes;
+}
+
 class AiModel {
   const AiModel(this.slug, this.displayName);
   final String slug;
@@ -327,9 +334,7 @@ abstract final class AiParsing {
     }
     final notes = j['notes'];
     if (items.isEmpty) {
-      throw AiException(
-        notes is String && notes.isNotEmpty ? 'AI 無法辨識食物：$notes' : 'AI 沒有辨識出任何食物',
-      );
+      throw NoFoodFound(notes is String ? notes : '');
     }
     return FoodAnalysisResult(items, notes is String ? notes : '', text);
   }

@@ -8,6 +8,7 @@ import 'package:shiji/core/services/barcode_lookup.dart';
 import 'package:http/testing.dart';
 import 'package:http/http.dart' as http;
 import 'package:shiji/app/app.dart';
+import 'package:shiji/app/app_info.dart';
 import 'package:shiji/app/app_state.dart';
 import 'package:shiji/core/models/ai_persona.dart';
 import 'package:shiji/core/models/app_settings.dart';
@@ -49,6 +50,9 @@ class FakeAi implements AiProvider {
 
   /// Number of photos in each food request.
   final List<int> photoCounts = [];
+  final List<String> foodDescriptions = [];
+  String? foodError;
+  String? noFood;
 
   @override
   String get id => AiProviderKind.chatgpt.providerId;
@@ -67,6 +71,9 @@ class FakeAi implements AiProvider {
   }) async {
     calls++;
     photoCounts.add(images.length);
+    foodDescriptions.add(description ?? '');
+    if (foodError != null) throw AiException(foodError!);
+    if (noFood != null) throw NoFoodFound(noFood!);
     return FoodAnalysisResult(
       [
         FoodEstimate(
@@ -163,6 +170,10 @@ class Harness {
   late ClaudeConnection claude;
   final files = FakeFileIo();
   final List<String> barcodeRequests = [];
+
+  /// Version GitHub reports, and what the app sent to ask.
+  String latestTag = 'v${AppInfo.version}';
+  final List<http.BaseRequest> updateRequests = [];
   final recovery = MemoryRecoveryStore();
   final now = DateTime.utc(2026, 10, 6, 4); // 12:00 Asia/Taipei
 
@@ -230,6 +241,10 @@ class Harness {
         googleAuth: google,
         cloud: FakeCloud(),
         fileIo: files,
+        updateClient: MockClient((r) async {
+          updateRequests.add(r);
+          return http.Response(jsonEncode({'tag_name': latestTag}), 200);
+        }),
         barcodeLookup: BarcodeLookup(client: MockClient((r) async {
           barcodeRequests.add(r.url.path);
           return r.url.path.contains('4710088410217')
@@ -916,7 +931,7 @@ void main() {
     expect(h.state.settings.goals.calories, 2171);
   });
 
-  testWidgets('問小狐狸: ask with a suggestion, reply knows today, answer goes to analysis', (tester) async {
+  testWidgets('問小狐狸: ask with a suggestion, reply knows today, answer becomes a record', (tester) async {
     final h = Harness();
     await h.start(tester, size: phone, signedIn: true);
     await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('AI')));
@@ -941,15 +956,35 @@ void main() {
     expect(h.ai.chatPrompts.last, contains('小狐狸：鹹水雞雞腿一份約 250 kcal'));
     expect(h.ai.chatPrompts.last, contains('老大：那換成米血呢？'));
 
-    await tester.tap(find.text('拿去分析記錄').last);
+    // 「記到今天」: the answer becomes a draft; nothing is written before 確認.
+    await tester.tap(find.text('記到今天').last);
     await h.settle(tester);
-    expect(find.textContaining('已帶入下方「食物分析」'), findsOneWidget);
-    expect(
-      tester.widgetList<TextField>(find.byType(TextField)).any((f) => f.controller?.text.contains('合計約 280 kcal') ?? false),
-      isTrue,
-    );
-    expect(h.state.entries, isEmpty, reason: 'still needs analysis and confirmation');
+    expect(h.ai.foodDescriptions.single, contains('問：那換成米血呢？'));
+    expect(h.ai.foodDescriptions.single, contains('合計約 280 kcal'));
+    expect(find.textContaining('雞腿便當'), findsOneWidget);
+    expect(h.state.entries, isEmpty, reason: 'still needs confirmation');
+    // Leaving without confirming writes nothing.
+    await tester.tap(find.byType(CloseButton));
+    await h.settle(tester);
+    expect(h.state.entries, isEmpty);
+    expect(h.state.analyses.first.status, AiStatus.discarded);
+    expect(find.text('記到今天'), findsNWidgets(2));
 
+    await tester.tap(find.text('記到今天').last);
+    await h.settle(tester);
+    await tester.tap(find.textContaining('確認寫入 1 項'));
+    await h.settle(tester);
+    expect(h.state.entries.single.name, '雞腿便當');
+    expect(h.state.entries.single.meal, MealType.lunch, reason: 'it is noon');
+    // (Both were made at the same frozen moment, so their order is open.)
+    final saved = h.state.analyses.singleWhere((x) => x.id == h.state.entries.single.aiAnalysisId);
+    expect(saved.status, AiStatus.confirmed);
+    expect(h.state.analyses.singleWhere((x) => x.id != saved.id).status, AiStatus.discarded);
+    expect(find.text('已記錄，再記一次'), findsOneWidget, reason: 'back in the chat, marked as done');
+    expect(find.textContaining('已寫入 1 筆到今天的午餐'), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await h.settle(tester);
     // The conversation was saved under today: reopening continues it, and the
     // history lists the day.
     await tester.tap(find.text('開始聊天'));
@@ -958,6 +993,136 @@ void main() {
     await tester.tap(find.byTooltip('聊天紀錄'));
     await h.settle(tester);
     expect(find.textContaining('2 個問題'), findsOneWidget);
+  });
+
+  testWidgets('記到今天: an error names the source and can be retried', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: phone, signedIn: true);
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('AI')));
+    await h.settle(tester);
+    await reveal(tester, find.text('開始聊天'));
+    await tester.tap(find.text('開始聊天'));
+    await h.settle(tester);
+    await tester.tap(find.text(ChatPage.suggestions.first));
+    await h.settle(tester);
+    h.ai.foodError = '額度用完了';
+    await tester.tap(find.text('記到今天'));
+    await h.settle(tester);
+    expect(find.text('GPT 訂閱：額度用完了'), findsOneWidget);
+    h.ai.foodError = null;
+    await tester.tap(find.text('重試'));
+    await h.settle(tester);
+    // Remove the only item: there is nothing left to write.
+    await tester.tap(find.byTooltip('移除'));
+    await h.settle(tester);
+    expect(find.textContaining('沒有可以記錄的食物'), findsOneWidget);
+    expect(find.textContaining('確認寫入'), findsNothing);
+    expect(h.state.entries, isEmpty);
+    await tester.tap(find.byType(CloseButton));
+    await h.settle(tester);
+
+    // General advice without foods is explained, not reported as a failure.
+    h.ai.noFood = '只是挑選建議';
+    await tester.tap(find.text('記到今天'));
+    await h.settle(tester);
+    expect(find.textContaining('只是挑選建議'), findsOneWidget);
+    expect(find.text('重試'), findsNothing);
+  });
+
+  testWidgets('常吃組合: save a meal, add it from the form, rename and delete', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: phone);
+    await tester.runAsync(() async {
+      for (final (name, kcal) in [('蛋餅', 330.0), ('無糖豆漿', 132.0)]) {
+        await h.state.addEntry(h.state.newEntry(
+          day: h.state.today.addDays(-1),
+          meal: MealType.breakfast,
+          name: name,
+          amount: 1,
+          unit: '份',
+          nutrition: Nutrition(calories: kcal, protein: 10, fat: 5, carbs: 20),
+        ));
+      }
+    });
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('飲食')));
+    await h.settle(tester);
+    await tester.tap(find.byTooltip('前一天'));
+    await h.settle(tester);
+    await reveal(tester, find.byTooltip('把早餐存成常吃組合'));
+    await tester.tap(find.byTooltip('把早餐存成常吃組合'));
+    await h.settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, '蛋餅＋無糖豆漿'), '早餐店老樣子');
+    await tester.tap(find.text('儲存'));
+    await h.settle(tester);
+    final combo = h.state.combos.single;
+    expect(combo.name, '早餐店老樣子');
+    expect(combo.total.calories, 462);
+
+    // Back to today; the add form offers it. Nothing is written on cancel.
+    await tester.tap(find.byTooltip('後一天'));
+    await h.settle(tester);
+    await tester.tap(btn('新增飲食'));
+    await h.settle(tester);
+    await tester.tap(find.widgetWithText(ActionChip, '早餐店老樣子'));
+    await h.settle(tester);
+    expect(find.textContaining('合計 462 kcal'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await h.settle(tester);
+    expect(h.state.entriesOn(h.state.today), isEmpty);
+    await tester.tap(find.widgetWithText(ActionChip, '早餐店老樣子'));
+    await h.settle(tester);
+    await tester.tap(find.text('加入 2 項'));
+    await h.settle(tester);
+    final added = h.state.entriesOn(h.state.today);
+    expect(added.map((e) => e.name), ['蛋餅', '無糖豆漿']);
+    expect(added.map((e) => e.meal).toSet(), {MealType.lunch}, reason: 'it is noon');
+    expect(find.textContaining('新增飲食 ·'), findsNothing, reason: 'the form closed');
+
+    // Manage page.
+    await tester.tap(find.byTooltip('更多'));
+    await h.settle(tester);
+    await tester.tap(find.text('常吃組合'));
+    await h.settle(tester);
+    await tester.tap(find.byTooltip('組合操作'));
+    await h.settle(tester);
+    await tester.tap(find.text('改名'));
+    await h.settle(tester);
+    await tester.enterText(find.widgetWithText(TextField, '早餐店老樣子'), '巷口早餐');
+    await tester.tap(find.text('儲存'));
+    await h.settle(tester);
+    expect(h.state.combos.single.name, '巷口早餐');
+    await tester.tap(find.byTooltip('組合操作'));
+    await h.settle(tester);
+    await tester.tap(find.text('刪除'));
+    await h.settle(tester);
+    await tester.tap(find.text('刪除').last);
+    await h.settle(tester);
+    expect(h.state.combos, isEmpty);
+    expect(h.state.entries, hasLength(4), reason: 'recorded meals stay');
+    expect(find.textContaining('還沒有組合'), findsOneWidget);
+  });
+
+  testWidgets('新版提醒: shown on the home page until skipped; can be switched off', (tester) async {
+    final h = Harness()..latestTag = 'v99.0.1';
+    await h.start(tester, size: phone);
+    await h.settle(tester);
+    expect(find.text('有新版 99.0.1'), findsOneWidget);
+    final asked = h.updateRequests.single;
+    expect(asked.url.toString(), 'https://api.github.com/repos/oufei0508/huchi/releases/latest');
+    expect(asked.headers['User-Agent'], 'Huchi', reason: 'nothing about the user');
+    await tester.tap(find.byTooltip('略過這一版'));
+    await h.settle(tester);
+    expect(find.text('有新版 99.0.1'), findsNothing);
+    expect(h.state.settings.skippedUpdate, '99.0.1');
+
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('我的')));
+    await h.settle(tester);
+    await reveal(tester, find.text('自動檢查新版'), delta: 600);
+    expect(find.text('下載新版 99.0.1'), findsOneWidget, reason: 'still reachable after skipping');
+    await tester.tap(find.text('自動檢查新版'));
+    await h.settle(tester);
+    expect(h.state.settings.checkUpdates, isFalse);
+    expect(find.text('支持開發者'), findsNothing, reason: 'no sponsor page is configured yet');
   });
 
   testWidgets('AI 人設: rename, change style and diet; chat and titles follow', (tester) async {

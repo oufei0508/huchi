@@ -15,9 +15,10 @@ abstract final class Tables {
   static const chatMessages = 'chat_messages';
   static const workouts = 'workouts';
   static const workoutPlans = 'workout_plans';
+  static const mealCombos = 'meal_combos';
 
   /// Tables added after schema 1: a backup made before may lack them.
-  static const addedLater = {chatMessages, workouts, workoutPlans};
+  static const addedLater = {chatMessages, workouts, workoutPlans, mealCombos};
 
   static const all = [
     profile,
@@ -29,6 +30,7 @@ abstract final class Tables {
     chatMessages,
     workouts,
     workoutPlans,
+    mealCombos,
   ];
 }
 

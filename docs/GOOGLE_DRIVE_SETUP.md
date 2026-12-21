@@ -1,9 +1,9 @@
 # Google Drive 雲端備份：從零開始設定
 
-> **官方發布的安裝檔已經設定好了（1.8.0 起）**：開發者的 Google Cloud 專案裡已建好三個 OAuth 用戶端（Android release、給 Android 用的 Web、Windows 電腦版），並在建置時寫進 App。測試使用者只要在「設定 → Google Drive 雲端備份」按「使用 Google 帳號登入」，再打開「自動同步至 Google 雲端硬碟」即可，不需要再填任何 Client ID。
+> **官方發布的安裝檔已經設定好了（1.8.0 起）**：開發者的 Google Cloud 專案裡已建好三個 OAuth 用戶端（Android release、給 Android 用的 Web、Windows 電腦版），並在建置時寫進 App。使用者只要在「設定 → Google Drive 雲端備份」按「使用 Google 帳號登入」，再打開「自動同步至 Google 雲端硬碟」即可，不需要再填任何 Client ID。
 >
 > - 用戶端 ID 與 Windows 用戶端密碼存在 `tool/google_oauth.local.json`，建置腳本會自動帶入；這個檔不會放進原始碼壓縮檔，也已列入 `.gitignore`。沒有這個檔的建置，App 會像以前一樣讓使用者自己填。
-> - 同意畫面目前是**測試**狀態，只有開發者加入的測試使用者能登入，其他人請照下面步驟建立自己的用戶端，並從原始碼自行建置（發布的安裝檔不能改填別的用戶端）。Google 在測試狀態下發出的授權約 **7 天**後失效，屆時同步會顯示「需要重新登入 Google」之類的錯誤，在 App 內重新登入即可，雲端上的備份不受影響。要改成「正式發布」，Google 要求在「品牌」頁填 App 首頁與隱私權政策網址，而且網址要在你擁有的網域上。
+> - 同意畫面在 2026-12-22 改為**正式發布**（實際運作中）：任何 Google 帳號都能登入，授權也不再是 7 天失效。App 只要求 `openid`、`email`、`drive.appdata`，都屬於非機密範圍，所以不需要送 Google 審查。首頁與隱私權政策放在 GitHub Pages（`docs/index.html`、`docs/privacy.html`）。之前在測試狀態下登入的裝置，請在 App 內登出再登入一次。
 > - debug APK 的簽章不同，沒有登記，所以 debug APK 無法登入 Google；請用 release APK。
 >
 > 以下是從零開始自己建立的完整步驟，給沒有這個設定檔的人參考。

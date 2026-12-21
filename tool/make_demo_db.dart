@@ -8,6 +8,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shiji/app/app_state.dart';
 import 'package:shiji/core/models/body_profile.dart';
+import 'package:shiji/core/models/meal_combo.dart';
 import 'package:shiji/core/models/records.dart';
 import 'package:shiji/core/repositories/sqlite_store.dart';
 
@@ -73,6 +74,9 @@ void main() {
       );
     }
     now = base;
+    await state.saveCombo('早餐店老樣子', [
+      for (final e in state.entriesOn(state.today)) if (e.meal == MealType.breakfast) ComboItem.fromEntry(e),
+    ]);
     await state.saveChatExchange(
       day: state.today.key,
       question: '鹹水雞想點雞腿、花椰菜、玉米筍，大概多少熱量？',

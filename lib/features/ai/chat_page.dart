@@ -10,6 +10,7 @@ import '../../widgets/common.dart';
 import '../../widgets/fox_mascot.dart';
 import 'ai_provider.dart';
 import 'chat_context.dart';
+import 'chat_record_page.dart';
 import 'chat_text.dart';
 
 class _Msg {
@@ -31,6 +32,9 @@ class _Msg {
   final List<PickedFile> photos;
   final int photoCount;
   final bool error;
+
+  /// Entries were already written from this answer (this session).
+  bool recorded = false;
 }
 
 const _photoOnly = '（請看照片）';
@@ -46,9 +50,8 @@ String _kb(int bytes) =>
 /// 「問小狐狸」: quick questions about food while ordering (鹹水雞, 滷味…).
 /// Uses the selected subscription source. Each answered question is saved
 /// under today's log day (text only); reopening continues today's chat and
-/// earlier days are in the history. Pops with a food description when the
-/// user wants to turn an answer into a record (it then goes through the
-/// normal analysis and confirmation).
+/// earlier days are in the history. 「記到今天」 under an answer turns it into
+/// food entries after the user has reviewed them ([ChatRecordPage]).
 class ChatPage extends StatefulWidget {
   const ChatPage({
     super.key,
@@ -224,6 +227,25 @@ class _ChatPageState extends State<ChatPage> {
     if (mounted) setState(_msgs.clear);
   }
 
+  /// Turns one answer into food entries (reviewed on the next page).
+  Future<void> _record(_Msg answer) async {
+    final i = _msgs.indexOf(answer);
+    final question = _msgs.take(i).where((m) => m.fromUser).lastOrNull?.text ?? '';
+    final done = await openForm<String>(
+      context,
+      ChatRecordPage(
+        provider: widget.provider,
+        model: widget.model,
+        sourceLabel: widget.sourceLabel,
+        question: question,
+        answer: ChatText.plain(answer.text),
+      ),
+    );
+    if (done == null || !mounted) return;
+    setState(() => answer.recorded = true);
+    showMessage(context, done);
+  }
+
   /// Resends the last question after a failure (it was never saved).
   void _retry() {
     final lastUser = _msgs.lastIndexWhere((m) => m.fromUser);
@@ -305,17 +327,9 @@ class _ChatPageState extends State<ChatPage> {
                           : [
                               if (!m.error)
                                 TextButton.icon(
-                                  onPressed: _busy
-                                      ? null
-                                      : () {
-                                          final plain = ChatText.plain(m.text);
-                                          Navigator.pop(
-                                            context,
-                                            plain.length > 500 ? plain.substring(0, 500) : plain,
-                                          );
-                                        },
-                                  icon: const Icon(Icons.playlist_add, size: 18),
-                                  label: const Text('拿去分析記錄'),
+                                  onPressed: _busy ? null : () => _record(m),
+                                  icon: Icon(m.recorded ? Icons.check : Icons.playlist_add, size: 18),
+                                  label: Text(m.recorded ? '已記錄，再記一次' : '記到今天'),
                                 ),
                               if (m.error)
                                 TextButton.icon(
@@ -437,6 +451,7 @@ class ChatBubble extends StatelessWidget {
         : error
         ? t.colorScheme.errorContainer
         : (dark ? const Color(0xFF47293A) : const Color(0xFFFFE6EE));
+    final ink = fromUser ? t.colorScheme.onPrimaryContainer : null;
     final bubble = Container(
       constraints: const BoxConstraints(maxWidth: 520),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -445,8 +460,8 @@ class ChatBubble extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (photoCount > 0) Text('（附 $photoCount 張照片）', style: t.textTheme.bodySmall),
-          SelectableText.rich(ChatText.spans(text, t.textTheme.bodyMedium?.copyWith(height: 1.45))),
+          if (photoCount > 0) Text('（附 $photoCount 張照片）', style: t.textTheme.bodySmall?.copyWith(color: ink)),
+          SelectableText.rich(ChatText.spans(text, t.textTheme.bodyMedium?.copyWith(height: 1.45, color: ink))),
         ],
       ),
     );

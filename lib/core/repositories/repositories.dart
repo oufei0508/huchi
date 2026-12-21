@@ -1,4 +1,5 @@
 import '../models/app_settings.dart';
+import '../models/meal_combo.dart';
 import '../models/records.dart';
 import '../models/workout.dart';
 
@@ -66,6 +67,7 @@ abstract interface class DataStore implements SnapshotStore {
   ChatRepository get chat;
   WorkoutRepository get workouts;
   WorkoutPlanRepository get workoutPlans;
+  MealComboRepository get mealCombos;
   Future<void> close();
 }
 
@@ -83,6 +85,13 @@ abstract interface class WorkoutPlanRepository {
   /// Most recently changed first.
   Future<List<WorkoutPlan>> all();
   Future<void> upsert(WorkoutPlan plan);
+  Future<void> softDelete(String id);
+}
+
+abstract interface class MealComboRepository {
+  /// Most recently used or changed first.
+  Future<List<MealCombo>> all();
+  Future<void> upsert(MealCombo combo);
   Future<void> softDelete(String id);
 }
 
