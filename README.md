@@ -147,7 +147,7 @@ docs/                    開發手冊、Google 雲端設定、測試報告
 
 - Claude 訂閱只能在 Windows 使用（需要官方 Claude Code；Anthropic 不允許第三方 App 代為登入 Claude 帳號）。
 - 「Sign in with ChatGPT」在 OpenAI 端屬預覽功能，能否使用取決於帳號方案與額度。
-- Google 雲端備份目前只開放給開發者加入的測試帳號（OAuth 同意畫面是「測試」狀態）；其他人可照 [設定說明](docs/GOOGLE_DRIVE_SETUP.md) 填自己的用戶端 ID，或改用本機備份檔。授權約 7 天需重新登入一次；要正式發布需要放在自有網域的首頁與隱私權政策。
+- Google 雲端備份目前只開放給開發者加入的測試帳號（OAuth 同意畫面是「測試」狀態）；其他人請用本機備份檔，或照 [設定說明](docs/GOOGLE_DRIVE_SETUP.md) 建立自己的用戶端並從原始碼建置。授權約 7 天需重新登入一次；要正式發布需要放在自有網域的首頁與隱私權政策。
 - iOS 版的專案設定已建立，但尚未在 macOS／Xcode 上編譯驗證。
 - 營養與能量數字都是估計值，不能取代醫師或營養師的建議。
 

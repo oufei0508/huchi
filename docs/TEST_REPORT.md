@@ -467,7 +467,7 @@ Debug APK 以這台電腦既有工具鏈的 Android debug 金鑰簽署（SHA-1 `
 
 打包後的檢查結果記錄在本檔最後的「打包驗證」一節。
 
-原始碼 ZIP **不包含**：`build\`、`.dart_tool\`、Gradle 與 CMake 快取、`android\local.properties`（機器路徑）、`android\key.properties` 與 `android\local-release.jks`（簽署密碼與私鑰）。私鑰與密碼只留在這台電腦的 `E:\cluade\shiji\android\`，請自行備份。
+原始碼 ZIP **不包含**：`build\`、`.dart_tool\`、Gradle 與 CMake 快取、`android\local.properties`（機器路徑）、`android\key.properties` 與 `android\local-release.jks`（簽署密碼與私鑰）。私鑰與密碼只留在開發者的電腦上。
 
 ## 9. 需要本人完成的驗收
 
