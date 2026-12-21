@@ -13,8 +13,8 @@
   <img alt="Android" src="https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white">
   <img alt="Windows" src="https://img.shields.io/badge/Windows-10%2F11-0078D4?logo=windows&logoColor=white">
   <img alt="Flutter" src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter&logoColor=white">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.15.0-D14D7E">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-173%20passed-brightgreen">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.15.1-D14D7E">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-174%20passed-brightgreen">
 </p>
 
 ---
@@ -127,7 +127,7 @@ lib/
 │   ├── me/              「我的」頁
 │   └── settings/        設定
 └── widgets/             共用元件、小狐狸
-test/                    單元與畫面測試（173 項）
+test/                    單元與畫面測試（174 項）
 integration_test/        Windows 原生流程測試
 design/fox/              小狐狸原圖、作圖需求與製作報告
 tool/                    建置、圖示、示範資料腳本
@@ -165,4 +165,5 @@ docs/                    開發手冊、Google 雲端設定、測試報告
 
 ## 授權
 
-尚未選擇開放原始碼授權；在加入授權條款之前保留所有權利。
+- **程式碼**：[MIT 授權](LICENSE)，可以自由使用、修改與散布，保留授權聲明即可。
+- **小狐狸的圖、App 圖示與截圖**：不在 MIT 範圍內，[保留所有權利](LICENSE-ART.md)。發布自己的修改版時，請換成自己的圖。

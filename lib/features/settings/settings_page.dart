@@ -472,6 +472,21 @@ class _SettingsPageState extends State<SettingsPage> {
                 '只有 AI 分析與 Google 雲端備份需要網路。本程式提供的是紀錄與計算工具，不是醫療建議。',
                 style: t.textTheme.bodySmall?.copyWith(color: muted),
               ),
+              const SizedBox(height: 8),
+              Text(
+                '程式碼以 MIT 授權公開；小狐狸的圖保留所有權利。',
+                style: t.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              TextButton.icon(
+                onPressed: () => showLicensePage(
+                  context: context,
+                  applicationName: AppInfo.name,
+                  applicationVersion: AppInfo.version,
+                  applicationLegalese: 'Copyright © 2026 Oufei\n程式碼：MIT 授權\n小狐狸的圖：保留所有權利',
+                ),
+                icon: const Icon(Icons.description_outlined),
+                label: const Text('開放原始碼授權'),
+              ),
             ],
           ),
         ),

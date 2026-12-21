@@ -1055,6 +1055,19 @@ void main() {
     expect(h.recovery.copies.length, 1, reason: 'recovery copy saved before replacing');
   });
 
+  testWidgets('settings lists the open source licenses', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: phone);
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('我的')));
+    await tester.pumpAndSettle();
+    await reveal(tester, find.text('開放原始碼授權'));
+    await tester.tap(find.text('開放原始碼授權'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LicensePage), findsOneWidget);
+    expect(find.textContaining('小狐狸的圖：保留所有權利'), findsOneWidget);
+  });
+
   testWidgets('每週平均 opens from the home page; today can be included', (tester) async {
     final h = Harness();
     await h.start(tester, size: const Size(360, 720));

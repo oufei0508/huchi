@@ -40,7 +40,14 @@ function Ensure-Packages {
 # without the file still work; users then enter their own clients.
 $oauthFile = Join-Path $PSScriptRoot 'google_oauth.local.json'
 $oauthDefine = @()
-if (Test-Path $oauthFile) { $oauthDefine = @("--dart-define-from-file=$oauthFile") }
+$oauthAndroid = @()
+if (Test-Path $oauthFile) {
+  $oauthDefine = @("--dart-define-from-file=$oauthFile")
+  # Android signs in with the web client ID only. The desktop client's secret
+  # stays out of the APKs, where anyone could read it for no benefit.
+  $web = (Get-Content $oauthFile -Raw -Encoding UTF8 | ConvertFrom-Json).GOOGLE_WEB_CLIENT_ID
+  $oauthAndroid = @("--dart-define=GOOGLE_WEB_CLIENT_ID=$web")
+}
 
 function Checks {
   Run 'flutter analyze' { flutter analyze --no-pub }
@@ -64,14 +71,14 @@ function Windows {
 }
 
 function Android {
-  Run 'flutter build apk --debug' { flutter build apk --debug @oauthDefine }
+  Run 'flutter build apk --debug' { flutter build apk --debug @oauthAndroid }
   # Keep the debug APK: the release build reuses the same output folder.
   Copy-Item build\app\outputs\flutter-apk\app-debug.apk build\app-debug.apk -Force
   Reset-AssetCache
   # One APK per CPU type: a phone only needs its own native libraries, so each
   # file is about a third of a universal APK. Same version code for all of them
   # (see android/gradle.properties).
-  Run 'flutter build apk --release --split-per-abi' { flutter build apk --release --split-per-abi @oauthDefine }
+  Run 'flutter build apk --release --split-per-abi' { flutter build apk --release --split-per-abi @oauthAndroid }
 }
 
 # Zips a folder with forward-slash entry names. Windows PowerShell's
@@ -107,7 +114,7 @@ function Package {
   $app = Join-Path $stage $shiji
   Copy-Item (Join-Path $root 'build\windows\x64\runner\Release') $app -Recurse
   Rename-Item (Join-Path $app 'shiji.exe') "$shiji.exe"
-  Copy-Item (Join-Path $root 'README.md'), (Join-Path $root 'docs\GOOGLE_DRIVE_SETUP.md') $app
+  Copy-Item (Join-Path $root 'README.md'), (Join-Path $root 'LICENSE'), (Join-Path $root 'LICENSE-ART.md'), (Join-Path $root 'docs\GOOGLE_DRIVE_SETUP.md') $app
   $winZip = Join-Path $dist "$label-Windows.zip"
   New-Zip $stage $winZip
 
