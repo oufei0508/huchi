@@ -144,7 +144,7 @@ flutter doctor -v
 
 `flutter doctor` 的 Android toolchain 項目顯示打勾即完成。
 
-> **這台電腦的現成工具鏈**：Flutter、Android SDK、JDK 21 已存在於 `C:\Users\Oufei\Documents\Codex\2026-10-04\new-chat\work\toolchains`。在 PowerShell 執行 `. E:\cluade\env.ps1`（注意前面的點與空白）就會把它們設到目前視窗的環境變數，不會改動系統設定。換一台電腦請照上面步驟安裝。
+> 若你把工具鏈裝在自訂位置，建置前先在同一個 PowerShell 視窗設定 `JAVA_HOME`、`ANDROID_HOME` 並把 Flutter 的 `bin` 加進 `PATH`。
 
 ## 3. 取得套件
 

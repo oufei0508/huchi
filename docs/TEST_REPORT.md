@@ -140,7 +140,7 @@
 
 ## 1.8.0 更新：Google 雲端硬碟自動同步（2026-11-24）
 
-**Google Cloud 設定**（在你的 Chrome 操作，經你同意 Google Cloud 服務條款與 Google API 使用者資料政策）：建立專案 Huchi（`huchi-515617`）、啟用 Google Drive API、設定同意畫面（App 名稱「狐吃」、外部使用者、支援與聯絡信箱為你的 Gmail）、資料存取權加入 `openid`、`userinfo.email`、`drive.appdata`（三者都列在「非機密範圍」）、測試使用者加入你的帳號，並建立三個 OAuth 用戶端：Android（`dev.oufei.huchi` + release 簽章 SHA-1 `83:21:6B:…:8D:98`）、網頁應用程式（給 Android 當 serverClientId）、電腦版應用程式（Windows）。
+**Google Cloud 設定**：建立專案 Huchi、啟用 Google Drive API、設定同意畫面（App 名稱「狐吃」、外部使用者、支援與聯絡信箱為開發者信箱）、資料存取權加入 `openid`、`userinfo.email`、`drive.appdata`（三者都列在「非機密範圍」）、測試使用者加入開發者帳號，並建立三個 OAuth 用戶端：Android（`dev.oufei.huchi` + release 簽章 SHA-1 `83:21:6B:…:8D:98`）、網頁應用程式（給 Android 當 serverClientId）、電腦版應用程式（Windows）。
 - **沒有完成**：發布狀態仍是「測試」。改成正式發布需要在「品牌」頁填首頁與隱私權政策網址（須在你擁有的網域），目前沒有，所以授權約 7 天會失效、需重新登入。
 
 **App 變更**
@@ -210,7 +210,7 @@
 
 **變更**
 - App 名稱改為「狐吃」（Android 桌面名稱、Windows 視窗標題與 exe、iOS 顯示名稱、App 內標題）。App ID、資料位置、備份格式不變，可直接覆蓋 1.3.0。
-- 角色圖由 Codex 依 `E:\AI\desktop-pet\persona\xiaohuli-desktop.md` 原創繪製：三種表情與 App 圖示，原圖、需求與 Codex 報告放在 `design/fox/`。
+- 角色圖由 Codex 依角色設定原創繪製：三種表情與 App 圖示，原圖、需求與 Codex 報告放在 `design/fox/`。
 - 櫻花粉主題（淺色與深色）；首頁加上小狐狸對話泡泡，空白畫面與標題列也換成她。
 - 她的台詞只吐槽「沒記錄」「熬夜」；熱量超標一律溫和，不提體重、體脂、身材。新增 `test/fox_lines_test.dart` 守住這條規則。
 
@@ -259,7 +259,7 @@
 
 **變更**：手機版 AI 頁的食物分析與體脂報告讀取加上「拍照」，與「相簿」並列；照片經 `image_picker` 縮到長邊 2048 像素、JPEG 品質 85；Android 在拍照期間關掉 App 時，下次開 AI 頁會取回照片；照片標籤顯示大小。電腦版維持從檔案選取，沒有相機按鈕。iOS 加上相機與相簿的用途說明。
 
-**環境**：原本的 Flutter 與 Android SDK 已不在這台電腦上，經你同意後重新安裝到 `E:\AI\toolchains`：Flutter 3.47.6（官方壓縮檔，SHA-256 已核對）、Android 命令列工具（官方壓縮檔，SHA-1 已核對）、Platform 36、Build-Tools 36.0.0、NDK 28.2、CMake 3.22.1，安裝時依 sdkmanager 的要求接受了 Android SDK 授權條款。JDK、Gradle 與套件快取沿用原有的。
+**環境**：重新安裝工具鏈：Flutter 3.47.6（官方壓縮檔，SHA-256 已核對）、Android 命令列工具（官方壓縮檔，SHA-1 已核對）、Platform 36、Build-Tools 36.0.0、NDK 28.2、CMake 3.22.1，安裝時依 sdkmanager 的要求接受了 Android SDK 授權條款。JDK、Gradle 與套件快取沿用原有的。
 
 | 檢查 | 結果 |
 |---|---|
@@ -339,7 +339,7 @@
 | Android 測試裝置 | Android 15（API 35）x86_64 模擬器，1080×2400，以唯讀模式啟動 |
 | 開發人員模式 | 未開啟（以 `tool/link_plugins.ps1` 的目錄連接代替符號連結） |
 
-工具鏈重用 `C:\Users\Oufei\Documents\Codex\2026-10-04\new-chat\work\toolchains` 內既有的 Flutter、Android SDK、JDK、Gradle 與 pub 快取。原版專案目錄（`outputs\nutrilog`）只讀取了 README、GOOGLE_DRIVE_SETUP 與 BUILD_REPORT 三份說明文件，沒有修改，也沒有複製其原始碼。模擬器使用既有的 AVD，但以 `-read-only` 啟動，結束後不會留下任何變更。
+工具鏈重用既有的 Flutter、Android SDK、JDK、Gradle 與 pub 快取。原版專案目錄（`outputs\nutrilog`）只讀取了 README、GOOGLE_DRIVE_SETUP 與 BUILD_REPORT 三份說明文件，沒有修改，也沒有複製其原始碼。模擬器使用既有的 AVD，但以 `-read-only` 啟動，結束後不會留下任何變更。
 
 ## 2. 結果總覽
 
@@ -454,7 +454,7 @@ Debug APK 以這台電腦既有工具鏈的 Android debug 金鑰簽署（SHA-1 `
 
 ## 8. 交付檔
 
-`tool\build.ps1 -Target package` 產生於 `E:\cluade\dist\`：
+`tool\build.ps1 -Target package` 產生於 `..\dist\`：
 
 | 檔案 | 內容 |
 |---|---|
@@ -515,7 +515,7 @@ Debug APK 以這台電腦既有工具鏈的 Android debug 金鑰簽署（SHA-1 `
 | `tool\build.ps1 -Target windows` | 建置成功；重建出的 exe 啟動正常、標題「食記」；圖示字型子集 8,856 bytes，與交付版相同 |
 | `flutter build apk --release` | 建置成功。ZIP 內沒有簽署金鑰，所以如設計退回以 debug 金鑰簽署，僅供自行測試 |
 
-重建檢查沒有包含 debug APK 與原生整合測試；這兩項只在工作目錄 `E:\cluade\shiji` 執行過。
+重建檢查沒有包含 debug APK 與原生整合測試；這兩項只在開發用的工作目錄執行過。
 
 時間順序說明：本節的文字是在上述重建檢查完成後才寫進報告，寫完後再執行了最後一次打包。因此最終的原始碼 ZIP 與受測的那一份只差在這份報告的內容；二進位檔（Windows ZIP、兩個 APK）沒有重新建置。最後一次打包後又核對了檔案清單、ZIP 路徑格式與 `SHA256SUMS.txt`，並把最終的 Windows ZIP 解壓執行了一次。用來重建的暫存資料夾已刪除。
 
