@@ -524,12 +524,20 @@ void main() {
       await tester.tap(find.text('1年'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-        find.text('近 7 日營養'),
+        find.text('每週平均'),
         200,
         scrollable: find.descendant(of: find.byType(AnalyticsPage), matching: find.byType(Scrollable)).first,
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('近 7 天有 5 天有紀錄'), findsOneWidget);
+      await tester.ensureVisible(find.byTooltip('前一週'));
+      await tester.pumpAndSettle();
+      // Today is Tuesday 10/6: this week has Monday only, last week four days.
+      expect(find.text('本週 10/5–10/11'), findsOneWidget);
+      expect(find.textContaining('1 天的平均'), findsOneWidget);
+      await tester.tap(find.byTooltip('前一週'));
+      await tester.pumpAndSettle();
+      expect(find.text('上週 9/28–10/4'), findsOneWidget);
+      expect(find.textContaining('4 天的平均'), findsOneWidget);
       expect(find.textContaining('無紀錄'), findsWidgets);
 
       // Food page: today is empty; copy the previous day with a meal override.
@@ -1045,6 +1053,60 @@ void main() {
     await h.settle(tester);
     expect(h.state.metrics.single.weightKg, 70.5);
     expect(h.recovery.copies.length, 1, reason: 'recovery copy saved before replacing');
+  });
+
+  testWidgets('每週平均 opens from the home page; today can be included', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: const Size(360, 720));
+    final s = h.state;
+    await tester.runAsync(() async {
+      for (final (back, kcal) in [(0, 400.0), (1, 1600.0), (3, 2000.0)]) {
+        final day = s.today.addDays(-back);
+        await s.addEntry(s.newEntry(
+          day: day,
+          meal: MealType.lunch,
+          name: '便當$back',
+          amount: 1,
+          unit: '份',
+          nutrition: Nutrition(calories: kcal, protein: 30),
+          eatenAt: s.clock.instantForLogDay(day, 9, 0),
+        ));
+      }
+    });
+    await tester.pumpAndSettle();
+    await reveal(tester, find.text('本週平均 1600 kcal／天（1 天）'));
+    await tester.tap(find.text('本週平均 1600 kcal／天（1 天）'));
+    await tester.pumpAndSettle();
+    expect(find.text('每週平均'), findsOneWidget, reason: 'the title is not repeated in the card');
+    expect(find.textContaining('今天到目前 400 kcal，還沒結束'), findsOneWidget);
+    await tester.ensureVisible(find.text('含今天'));
+    await tester.tap(find.text('含今天'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 天的平均'), findsOneWidget);
+    expect(find.text('1000 kcal'), findsOneWidget);
+    expect(tester.widget<IconButton>(find.ancestor(of: find.byIcon(Icons.chevron_right), matching: find.byType(IconButton)).last).onPressed, isNull);
+  });
+
+  testWidgets('chat sees the foods logged today', (tester) async {
+    final h = Harness();
+    await h.start(tester, size: phone, signedIn: true);
+    await tester.runAsync(() => h.state.addEntry(h.state.newEntry(
+      day: h.state.today,
+      meal: MealType.breakfast,
+      name: '鮪魚蛋餅',
+      amount: 1,
+      unit: '份',
+      nutrition: const Nutrition(calories: 330, protein: 15, fat: 14, carbs: 33),
+    )));
+    await tester.tap(find.descendant(of: find.byType(NavigationBar), matching: find.text('AI')));
+    await h.settle(tester);
+    await reveal(tester, find.text('開始聊天'));
+    await tester.tap(find.text('開始聊天'));
+    await h.settle(tester);
+    await tester.tap(find.text('看我今天吃的，哪裡可以調整？'));
+    await h.settle(tester);
+    expect(h.ai.chatPrompts.single, contains('鮪魚蛋餅 1 份：330 kcal'));
+    expect(h.ai.chatPrompts.single, contains('熱量 已吃 330 kcal'));
   });
 
   Future<void> openWorkoutTab(WidgetTester tester, Harness h) async {

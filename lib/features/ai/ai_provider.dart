@@ -171,6 +171,11 @@ ${diet.isEmpty ? '' : '使用者的飲食偏好與限制：${diet.join('、')}�
   /// (older turns are left out). Keeps long chats fast and cheap.
   static const chatHistoryChars = 6000;
 
+  /// Tells the model the records below are real and may be quoted.
+  static const chatRecordsNote =
+      '以下是 App 裡的實際紀錄，每次發問都會更新，你看得到，被問到吃了什麼、還剩多少、平均多少時直接引用。'
+      '這裡沒有的日子或項目，就說沒有看到紀錄，不要編造；對話中較早提到的數字若不同，以這裡為準。';
+
   /// The whole request text for one chat reply: instructions, today's
   /// numbers and the conversation so far (oldest first, last is the user).
   /// The latest message is always sent in full.
@@ -183,6 +188,7 @@ ${diet.isEmpty ? '' : '使用者的飲食偏好與限制：${diet.join('、')}�
       ..writeln()
       ..writeln()
       ..writeln('【${persona.userCall}今天的狀況】')
+      ..writeln(chatRecordsNote)
       ..writeln(today)
       ..writeln()
       ..writeln('【對話】');

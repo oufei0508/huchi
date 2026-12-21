@@ -9,6 +9,7 @@ import '../../core/services/calculations.dart';
 import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fox_mascot.dart';
+import '../analytics/week_card.dart';
 import '../body_metrics/body_page.dart';
 import '../food_tracking/food_page.dart';
 import 'fox_lines.dart';
@@ -165,6 +166,25 @@ class DashboardPage extends StatelessWidget {
           const SizedBox(height: 12),
           GoalBar(label: '碳水', progress: summary.carbs, color: AppColors.carbs),
           const SizedBox(height: 4),
+          Builder(
+            builder: (context) {
+              final now = state.week(), last = state.week(weeksAgo: 1);
+              final (label, week) = now.average != null ? ('本週', now) : ('上週', last);
+              return ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: const Icon(Icons.calendar_view_week),
+                title: Text(
+                  week.average == null
+                      ? '每週平均（記滿一天後開始計算）'
+                      : '$label平均 ${fmt(week.average!.calories, digits: 0)} kcal／天'
+                            '（${week.countedDays} 天）',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openWeek(context),
+              );
+            },
+          ),
           Builder(
             builder: (context) {
               final moves = state.workoutsOn(today);

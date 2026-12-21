@@ -9,6 +9,7 @@ import '../core/repositories/sqlite_store.dart';
 import '../core/services/backup_service.dart';
 import '../core/services/calculations.dart';
 import '../core/services/day_boundary.dart';
+import '../core/services/week_report.dart';
 import '../features/cloud/recovery_store.dart';
 
 /// Body numbers shown on the dashboard and the trends page.
@@ -137,6 +138,28 @@ class AppState extends ChangeNotifier {
 
   NutritionWindow nutritionWindow({int length = 7}) =>
       NutritionWindow.build(_entries, _clock, today, length: length);
+
+  /// The calendar week [weeksAgo] weeks before the current one.
+  WeekReport week({int weeksAgo = 0, bool includeToday = false}) => WeekReport.build(
+    entries: _entries,
+    workouts: _workouts,
+    weightDaily: body.weightDaily,
+    clock: _clock,
+    today: today,
+    anyDay: today.addDays(-7 * weeksAgo),
+    includeToday: includeToday,
+  );
+
+  /// Earliest day with a meal, measurement or workout; null when empty.
+  LogDay? get firstRecordDay {
+    final firsts = [
+      if (_entries.isNotEmpty) _entries.first.eatenAt,
+      if (_metrics.isNotEmpty) _metrics.first.measuredAt,
+      if (_workouts.isNotEmpty) _workouts.first.doneAt,
+    ];
+    if (firsts.isEmpty) return null;
+    return _clock.dayOf(firsts.reduce((a, b) => a.isBefore(b) ? a : b));
+  }
 
   /// Default timestamp for a new record on [day]: now for today, otherwise the
   /// same wall-clock time on that day (back-filling).

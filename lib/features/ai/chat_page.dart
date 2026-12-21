@@ -6,10 +6,10 @@ import '../../app/app_state.dart';
 import '../../core/models/records.dart';
 import '../../core/services/day_boundary.dart';
 import '../../core/services/file_io.dart';
-import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
 import '../../widgets/fox_mascot.dart';
 import 'ai_provider.dart';
+import 'chat_context.dart';
 import 'chat_text.dart';
 
 class _Msg {
@@ -66,6 +66,8 @@ class ChatPage extends StatefulWidget {
     '鹹水雞想點雞腿、花椰菜、玉米筍，大概多少熱量？',
     '滷味怎麼挑比較低卡、蛋白質又夠？',
     '我今天還能吃什麼？',
+    '看我今天吃的，哪裡可以調整？',
+    '這週平均吃得怎麼樣？',
   ];
 
   @override
@@ -104,28 +106,6 @@ class _ChatPageState extends State<ChatPage> {
     _input.dispose();
     _scroll.dispose();
     super.dispose();
-  }
-
-  String _todayContext(AppState s) {
-    final sum = s.summaryOn(s.today);
-    String part(String name, double actual, double goal, String unit) {
-      final left = goal - actual;
-      return '$name 已吃 ${fmt(actual, digits: 0)}$unit／目標 ${fmt(goal, digits: 0)}$unit'
-          '（${left >= 0 ? '還剩 ${fmt(left, digits: 0)}' : '超過 ${fmt(-left, digits: 0)}'}$unit）';
-    }
-
-    final g = s.settings.goals;
-    final moves = s.workoutsOn(s.today);
-    final burned = s.burnedOn(s.today);
-    return [
-      part('熱量', sum.total.calories, g.calories, ' kcal'),
-      part('蛋白質', sum.total.protein, g.protein, ' g'),
-      part('脂肪', sum.total.fat, g.fat, ' g'),
-      part('碳水', sum.total.carbs, g.carbs, ' g'),
-      if (moves.isNotEmpty)
-        '今天運動：${moves.map((w) => w.name).take(6).join('、')}'
-            '${burned > 0 ? '，約消耗 ${fmt(burned, digits: 0)} kcal（不含在目標內）' : ''}',
-    ].join('；');
   }
 
   void _toBottom({bool animate = true}) => WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -175,7 +155,7 @@ class _ChatPageState extends State<ChatPage> {
     final recent = history.length > 20 ? history.sublist(history.length - 20) : history;
     final prompt = AiPrompts.chatPrompt(
       persona: state.settings.persona,
-      today: _todayContext(state),
+      today: ChatContext.build(state),
       turns: [
         for (final m in recent)
           ChatTurn(fromUser: m.fromUser, text: m.text, photoCount: m.photoCount),
@@ -419,7 +399,7 @@ class _ChatPageState extends State<ChatPage> {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Text(
-                '使用「${widget.sourceLabel}」回答；你今天吃了多少與目標會一起送出。'
+                '使用「${widget.sourceLabel}」回答；你今天、昨天吃的項目、每日與每週平均、運動和目標會一起送出（不含體重、體脂）。'
                 '對話依日期存在這台裝置，只存文字、不存照片。數字是估計值。',
                 style: t.textTheme.bodySmall?.copyWith(color: muted),
               ),

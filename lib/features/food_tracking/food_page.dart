@@ -9,6 +9,7 @@ import '../../core/services/calculations.dart';
 import '../../core/services/day_boundary.dart';
 import '../../core/services/validation.dart';
 import '../../widgets/common.dart';
+import '../analytics/week_card.dart';
 import 'food_entry_form.dart';
 import 'preset_library.dart';
 
@@ -173,6 +174,8 @@ class _FoodPageState extends State<FoodPage> {
                         builder: (_) => const PresetLibraryPage(),
                       ),
                     );
+                  case 'week':
+                    openWeek(context);
                   case 'today':
                     view.foodDay = null;
                 }
@@ -190,6 +193,13 @@ class _FoodPageState extends State<FoodPage> {
                   child: ListTile(
                     leading: Icon(Icons.restaurant),
                     title: Text('複製上一餐'),
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: 'week',
+                  child: ListTile(
+                    leading: Icon(Icons.calendar_view_week),
+                    title: Text('每週平均'),
                   ),
                 ),
                 const PopupMenuItem(
