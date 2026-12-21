@@ -46,17 +46,7 @@ class MeSections extends StatelessWidget {
     Future<void> saveBody(BodyProfile next) =>
         state.saveSettings(state.settings.copyWith(body: next));
 
-    Widget grid(List<Widget> tiles) => LayoutBuilder(
-      builder: (context, c) {
-        final cols = c.maxWidth >= 720 ? 4 : 2;
-        final w = (c.maxWidth - 12 * (cols - 1)) / cols;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: [for (final t in tiles) SizedBox(width: w, child: t)],
-        );
-      },
-    );
+    Widget grid(List<Widget> tiles) => EvenGrid.cards(children: tiles);
 
     final missing = [
       if (body.sex == Sex.unset) '性別',

@@ -50,6 +50,7 @@ void main() {
       return [b.weightAvg(7), b.weightAvg(30), b.weeklyWeight, b.weightTrend(30), b.fatAvg(14)];
     }, runs: 20);
     await time('近 7 天營養圖表', () async => state.nutritionWindow(), runs: 50);
+    await time('首頁每週平均（兩週）', () async => (state.week().average, state.week(weeksAgo: 1).average), runs: 50);
     await time('全部日期搜尋「雞」', () async {
       return state.entries.where((e) => e.name.toLowerCase().contains('雞')).toList()
         ..sort((a, b) => b.eatenAt.compareTo(a.eatenAt));

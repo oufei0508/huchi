@@ -362,7 +362,7 @@ class _AiPageState extends State<AiPage> {
           '${fmt(b.weightAvg(14).average, digits: 2)} / ${fmt(b.weightAvg(30).average, digits: 2)}',
       '週變化(kg)：${b.weeklyWeight.delta == null ? '資料不足' : signed(b.weeklyWeight.delta!, digits: 2)}',
       '最近體脂率(%)：${fmt(b.latestFat?.value)}；BMI：${fmt(b.bmi)}',
-      '近 7 日有紀錄 ${w.recordedDays} 天；記錄日平均 熱量 ${fmt(avg?.calories, digits: 0)} kcal、'
+      '前 7 天（不含今天）有紀錄 ${w.recordedDays} 天；記錄日平均 熱量 ${fmt(avg?.calories, digits: 0)} kcal、'
           '蛋白質 ${fmt(avg?.protein)} g、脂肪 ${fmt(avg?.fat)} g、碳水 ${fmt(avg?.carbs)} g',
       '每日目標：${fmt(g.calories, digits: 0)} kcal、蛋白質 ${fmt(g.protein)} g、'
           '脂肪 ${fmt(g.fat)} g、碳水 ${fmt(g.carbs)} g',

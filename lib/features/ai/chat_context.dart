@@ -46,7 +46,7 @@ abstract final class ChatContext {
       else
         '昨天吃的：${yesterday.take(maxYesterday).map((e) => '${e.meal.label} ${_name(e)} ${fmt(e.nutrition.calories, digits: 0)} kcal').join('、')}'
             '${yesterday.length > maxYesterday ? '等 ${yesterday.length} 筆' : ''}',
-      '前 7 天每日（熱量／蛋白質）：${NutritionWindow.build(s.entries, s.clock, today.addDays(-1)).days.map(_day).join('、')}',
+      '前 7 天每日（熱量／蛋白質）：${s.nutritionWindow().days.map(_day).join('、')}',
       _week('本週', '，不含今天', s.week()),
       _week('上週', '', s.week(weeksAgo: 1)),
     ].join('\n');

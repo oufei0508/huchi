@@ -223,10 +223,7 @@ class _FoodPageState extends State<FoodPage> {
         ),
         SectionCard(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Wrap(
-            spacing: 18,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          child: EvenGrid.figures(
             children: [
               _Total('熱量', summary.calories, 'kcal', AppColors.calories, 0),
               _Total('蛋白質', summary.protein, 'g', AppColors.protein, 1),
@@ -268,11 +265,13 @@ class _FoodPageState extends State<FoodPage> {
                 selected: filter == m,
                 onSelected: (_) => view.mealFilter = filter == m ? null : m,
               ),
-            FilterChip(
-              label: const Text('搜尋所有日期'),
-              selected: _allDates,
-              onSelected: (v) => setState(() => _allDates = v),
-            ),
+            // Only matters while searching, so it does not take a row before.
+            if (q.isNotEmpty)
+              FilterChip(
+                label: const Text('搜尋所有日期'),
+                selected: _allDates,
+                onSelected: (v) => setState(() => _allDates = v),
+              ),
           ],
         ),
         gap,
@@ -324,10 +323,14 @@ class _FoodPageState extends State<FoodPage> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: SectionCard(
                   title: m.label,
-                  trailing: Text(
-                    '${fmt(summary.byMeal[m]!.calories, digits: 0)} kcal',
-                    style: t.textTheme.labelLarge?.copyWith(
-                      color: t.colorScheme.onSurfaceVariant,
+                  trailing: Padding(
+                    // The card is tight on the right for the ⋮ buttons.
+                    padding: const EdgeInsets.only(left: 8, right: 12),
+                    child: Text(
+                      '${fmt(summary.byMeal[m]!.calories, digits: 0)} kcal',
+                      style: t.textTheme.labelLarge?.copyWith(
+                        color: t.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                   padding: const EdgeInsets.fromLTRB(16, 16, 4, 8),
@@ -343,7 +346,7 @@ class _FoodPageState extends State<FoodPage> {
                   ),
                 ),
               ),
-        if (!isWide(context)) const SizedBox(height: 72),
+        if (!isWide(context)) const SizedBox(height: 12),
       ],
     );
   }
@@ -365,7 +368,7 @@ class _Total extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label, style: t.textTheme.labelMedium?.copyWith(color: color)),
+        Text(label, style: t.textTheme.labelMedium?.copyWith(color: AppColors.text(context, color))),
         Text.rich(
           TextSpan(
             text: fmt(p.actual, digits: digits),

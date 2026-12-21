@@ -140,7 +140,7 @@ class DashboardPage extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         color: summary.calories.isOver
                             ? t.colorScheme.error
-                            : AppColors.protein,
+                            : AppColors.text(context, AppColors.protein),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -231,6 +231,7 @@ class DashboardPage extends StatelessWidget {
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
                   Text(
                     '${fmt(summary.byMeal[m]!.calories, digits: 0)} kcal',
                     style: t.textTheme.titleSmall?.copyWith(
@@ -296,17 +297,7 @@ class DashboardPage extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 12),
           child: FoxSays(text: fox.text, mood: fox.mood, size: wide ? 88 : 76),
         ),
-        LayoutBuilder(
-          builder: (context, c) {
-            final cols = c.maxWidth >= 720 ? 4 : 2;
-            final w = (c.maxWidth - 12 * (cols - 1)) / cols;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [for (final s in stats) SizedBox(width: w, child: s)],
-            );
-          },
-        ),
+        EvenGrid.cards(children: stats),
         gap,
         if (wide)
           Row(
@@ -321,7 +312,7 @@ class DashboardPage extends StatelessWidget {
           intake,
           gap,
           meals,
-          const SizedBox(height: 72),
+          const SizedBox(height: 12),
         ],
       ],
     );

@@ -136,8 +136,10 @@ class AppState extends ChangeNotifier {
   DaySummary summaryOn(LogDay day) =>
       DaySummary.of(entriesOn(day), _settings.goals);
 
+  /// Daily nutrition of the [length] days before today; today is left out
+  /// because it is not over yet.
   NutritionWindow nutritionWindow({int length = 7}) =>
-      NutritionWindow.build(_entries, _clock, today, length: length);
+      NutritionWindow.build(_entries, _clock, today.addDays(-1), length: length);
 
   /// The calendar week [weeksAgo] weeks before the current one.
   WeekReport week({int weeksAgo = 0, bool includeToday = false}) => WeekReport.build(

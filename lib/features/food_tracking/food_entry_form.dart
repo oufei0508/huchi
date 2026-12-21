@@ -344,7 +344,11 @@ class _FoodEntryFormState extends State<FoodEntryForm> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? '修改飲食' : '新增飲食 · ${_day.label}'),
+        // Shrinks instead of cutting off the date with large text.
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(_isEdit ? '修改飲食' : '新增飲食 · ${_day.label}'),
+        ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),

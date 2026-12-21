@@ -47,15 +47,8 @@ class BodyPage extends StatelessWidget {
 
     return PageBody(
       children: [
-        LayoutBuilder(
-          builder: (context, c) {
-            final cols = c.maxWidth >= 720 ? 4 : 2;
-            final w = (c.maxWidth - 12 * (cols - 1)) / cols;
-            return Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                for (final tile in [
+        EvenGrid.cards(
+          children: [
                   StatTile(
                     label: '最近體重',
                     value: fmt(body.latestWeight?.value),
@@ -87,11 +80,7 @@ class BodyPage extends StatelessWidget {
                     caption: '體重 × 量測體脂率',
                     icon: Icons.pie_chart_outline,
                   ),
-                ])
-                  SizedBox(width: w, child: tile),
-              ],
-            );
-          },
+          ],
         ),
         gap,
         if (isWide(context))
@@ -134,7 +123,7 @@ class BodyPage extends StatelessWidget {
                   ],
                 ),
         ),
-        if (!isWide(context)) const SizedBox(height: 72),
+        if (!isWide(context)) const SizedBox(height: 12),
       ],
     );
   }

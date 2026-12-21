@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app/theme.dart';
 import '../core/services/calculations.dart';
 import '../core/services/validation.dart';
 import 'fox_mascot.dart';
@@ -172,6 +173,61 @@ class SectionCard extends StatelessWidget {
   }
 }
 
+/// Children in equal columns, so edges and numbers line up between rows.
+class EvenGrid extends StatelessWidget {
+  /// Cards: two columns, four when wide. Cards in a row share one height and
+  /// a leftover card takes the rest of its row.
+  const EvenGrid.cards({super.key, required this.children}) : _cards = true;
+
+  /// Plain figures inside a card: two columns, four when wide, one when large
+  /// text needs the room.
+  const EvenGrid.figures({super.key, required this.children}) : _cards = false;
+
+  final List<Widget> children;
+  final bool _cards;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final em = MediaQuery.textScalerOf(context).scale(12);
+      final columns = _cards
+          ? (box.maxWidth >= 720 ? 4 : 2)
+          : switch (box.maxWidth / em) {
+              >= 56 => 4,
+              >= 22 => 2,
+              _ => 1,
+            };
+      final cell = (box.maxWidth - 12 * (columns - 1)) / columns;
+      final rows = [
+        for (var i = 0; i < children.length; i += columns)
+          children.sublist(i, math.min(i + columns, children.length)),
+      ];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0) SizedBox(height: _cards ? 12 : 10),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: _cards ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
+                children: [
+                  for (final (j, child) in row.indexed) ...[
+                    if (j > 0) const SizedBox(width: 12),
+                    if (_cards && j == row.length - 1)
+                      Expanded(child: child)
+                    else
+                      SizedBox(width: cell, child: child),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    },
+  );
+}
+
 /// Small labelled figure, e.g. "今日體重 70.5 kg".
 class StatTile extends StatelessWidget {
   const StatTile({
@@ -195,6 +251,7 @@ class StatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context);
     final muted = t.colorScheme.onSurfaceVariant;
+    final color = this.color == null ? null : AppColors.text(context, this.color!);
     return Card(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),

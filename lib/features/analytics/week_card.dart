@@ -89,7 +89,7 @@ class _WeekCardState extends State<WeekCard> {
             ],
           ),
           const SizedBox(height: 8),
-          _FigureGrid(
+          EvenGrid.figures(
             children: [
               Figure(
                 label: '平均每日熱量',
@@ -144,7 +144,7 @@ class _WeekCardState extends State<WeekCard> {
               ],
             ),
           const Divider(height: 24),
-          _FigureGrid(
+          EvenGrid.figures(
             children: [
               Figure(
                 label: '平均體重',
@@ -170,33 +170,6 @@ class _WeekCardState extends State<WeekCard> {
       ),
     );
   }
-}
-
-/// Figures in equal columns, so numbers line up between rows: two on a phone,
-/// four on a wide window, one when large text needs the room.
-class _FigureGrid extends StatelessWidget {
-  const _FigureGrid({required this.children});
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) {
-      final em = MediaQuery.textScalerOf(context).scale(12);
-      final columns = switch (box.maxWidth / em) {
-        >= 56 => 4,
-        >= 22 => 2,
-        _ => 1,
-      };
-      return Wrap(
-        spacing: 12,
-        runSpacing: 10,
-        children: [
-          for (final c in children)
-            SizedBox(width: ((box.maxWidth - 12 * (columns - 1)) / columns).floorToDouble(), child: c),
-        ],
-      );
-    },
-  );
 }
 
 /// A labelled number with a caption, e.g. "7 日平均體重 70.5 kg".

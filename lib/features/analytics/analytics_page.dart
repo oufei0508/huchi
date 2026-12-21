@@ -144,6 +144,7 @@ class _TrendChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context);
+    final color = AppColors.text(context, this.color);
     final first = today.addDays(-(range - 1));
     final pts = daily.where((d) => d.day >= first && d.day <= today).toList();
     if (pts.isEmpty) {
@@ -195,8 +196,11 @@ class _TrendChart extends StatelessWidget {
                 showTitles: true,
                 reservedSize: 24,
                 interval: math.max(1, (range / 5).floorToDouble()),
-                getTitlesWidget: (v, meta) => Padding(
-                  padding: const EdgeInsets.only(top: 6),
+                getTitlesWidget: (v, meta) => SideTitleWidget(
+                  meta: meta,
+                  space: 6,
+                  // Keeps the last date inside the card.
+                  fitInside: SideTitleFitInsideData.fromTitleMeta(meta, distanceFromEdge: 0),
                   child: Text(
                     first.addDays(v.round()).shortLabel,
                     style: labelStyle,

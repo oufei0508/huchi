@@ -70,6 +70,15 @@ void main() {
     expect(s.firstRecordDay, LogDay(2026, 12, 13));
   });
 
+  test('the 7-day window for AI trends ends yesterday', () async {
+    final s = await openState(now: () => now);
+    await eat(s, LogDay(2026, 12, 22), '今天才吃一口', 100);
+    await eat(s, LogDay(2026, 12, 21), 'a', 2000);
+    await eat(s, LogDay(2026, 12, 15), 'b', 1000);
+    await eat(s, LogDay(2026, 12, 14), 'too old', 9000);
+    expect(s.nutritionWindow().recordedAverage!.calories, 1500);
+  });
+
   test('weight and exercise of the week', () async {
     final s = await openState(now: () => now);
     for (final (d, kg) in [(20, 70.0), (21, 63.0), (22, 62.0)]) {
