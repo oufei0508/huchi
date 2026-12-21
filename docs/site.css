@@ -1,0 +1,22 @@
+:root{--bg:#fff8f9;--card:#fff;--ink:#33202a;--muted:#6f5661;--rose:#b83a68;--line:#f3d9e2;--soft:#ffe6ee}
+@media (prefers-color-scheme:dark){:root{--bg:#1e171a;--card:#2a2125;--ink:#f6e9ee;--muted:#c9b2bb;--rose:#ff9dbd;--line:#46343b;--soft:#47293a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.75 system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif}
+main,header,footer{max-width:860px;margin:auto;padding:0 20px}
+a{color:var(--rose)}
+h1{font-size:2.1rem;line-height:1.25;margin:.2em 0}
+h2{font-size:1.35rem;margin:2.2em 0 .5em}
+h3{font-size:1.05rem;margin:1.6em 0 .2em}
+.hero{display:flex;gap:22px;align-items:center;padding:44px 0 8px;flex-wrap:wrap}
+.hero img{width:104px;height:104px;border-radius:26px}
+.hero div{flex:1;min-width:240px}
+.lead{color:var(--muted);margin:.3em 0 0}
+.btn{display:inline-block;background:var(--rose);color:var(--bg);text-decoration:none;font-weight:700;padding:11px 22px;border-radius:999px;margin:18px 10px 0 0}
+.btn.alt{background:var(--soft);color:var(--ink)}
+.shots{display:flex;gap:14px;overflow-x:auto;padding:26px 0 8px}
+.shots img{width:210px;height:auto;border-radius:20px;border:1px solid var(--line);flex:none}
+ul{padding-left:1.25em}li{margin:.35em 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 22px 14px;margin:22px 0}
+.table{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;border-bottom:1px solid var(--line);padding:10px 10px 10px 0;min-width:110px}
+footer{color:var(--muted);font-size:.9rem;padding:36px 20px 50px}

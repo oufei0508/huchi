@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>狐吃 — 飲食與體態紀錄 App</title>
+<meta name="description" content="狐吃是免費、開放原始碼的飲食與體態紀錄 App，支援 Android 與 Windows。資料存在自己的裝置，可備份到自己的 Google 雲端硬碟。">
+<link rel="icon" href="screenshots/icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+  <section class="hero">
+    <img src="screenshots/icon.png" alt="狐吃的圖示：一隻小狐狸" width="104" height="104">
+    <div>
+      <h1>狐吃</h1>
+      <p class="lead">和小狐狸一起記錄飲食、體重與運動的 App。免費、沒有廣告，資料留在你自己的裝置上。</p>
+    </div>
+  </section>
+  <a class="btn" href="https://github.com/oufei0508/huchi/releases/latest">下載（Android／Windows）</a>
+  <a class="btn alt" href="https://github.com/oufei0508/huchi">原始碼與說明</a>
+
+  <div class="shots">
+    <img src="screenshots/home.png" alt="首頁：今日攝取與目標" width="210" loading="lazy">
+    <img src="screenshots/food.png" alt="飲食頁：分餐紀錄" width="210" loading="lazy">
+    <img src="screenshots/trends.png" alt="趨勢圖" width="210" loading="lazy">
+    <img src="screenshots/me.png" alt="我的：目標與每日消耗" width="210" loading="lazy">
+  </div>
+
+  <h2>狐吃可以做什麼</h2>
+  <ul>
+    <li>記錄每一餐的熱量、蛋白質、脂肪、碳水，和自訂目標比較；常吃的組合可以一鍵加入。</li>
+    <li>記錄體重、體脂率與運動，看 7／14／30 日平均與每週平均。</li>
+    <li>掃商品條碼帶入營養標示。</li>
+    <li>選用：用你自己的 ChatGPT 或 Claude 訂閱，從照片或文字估算營養，確認後才寫入。</li>
+    <li>選用：把備份放到你自己的 Google 雲端硬碟，換手機或電腦時可以還原。</li>
+  </ul>
+  <p>不登入任何帳號也能使用所有手動紀錄功能，沒有網路也可以。</p>
+
+  <h2>為什麼會請你登入 Google</h2>
+  <p>只有在你按下「使用 Google 帳號登入」後才會用到，用途只有一個：把備份檔存進你的 Google 雲端硬碟裡<strong>狐吃專用的資料夾</strong>，以及從那裡還原。狐吃看不到你雲端硬碟裡的其他檔案。詳情請看<a href="privacy.html">隱私權政策</a>。</p>
+
+  <div class="card" lang="en">
+    <h2 style="margin-top:.8em">About Huchi (狐吃)</h2>
+    <p>Huchi is a free, open-source food, body-weight and workout diary for Android and Windows. Records are stored on the user's own device. If the user chooses to sign in with Google, Huchi saves and restores its own backup file in the app-specific folder (<code>drive.appdata</code>) of that user's Google Drive, and shows the account's email address so the user knows which account is connected. It cannot see any other file. <a href="privacy.html">Privacy policy</a>.</p>
+  </div>
+
+  <p>狐吃是紀錄與計算工具，數字都是估計值，不是醫療建議。</p>
+</main>
+<footer>
+  © 2026 Oufei · <a href="privacy.html">隱私權政策 Privacy Policy</a> · <a href="https://github.com/oufei0508/huchi/issues">問題回報</a>
+</footer>
+</body>
+</html>

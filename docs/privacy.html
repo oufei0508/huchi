@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>狐吃 隱私權政策 Privacy Policy</title>
+<meta name="description" content="狐吃 App 的隱私權政策：資料存在哪裡、什麼時候會送出、如何刪除。">
+<link rel="icon" href="screenshots/icon.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<main>
+  <section class="hero"><div>
+    <p class="lead"><a href="./">← 狐吃</a></p>
+    <h1>隱私權政策</h1>
+    <p class="lead">生效日期：2026 年 12 月 22 日。適用於狐吃 App（Android、Windows）。<a href="#en">English version below</a></p>
+  </div></section>
+
+  <p><strong>一句話：</strong>你的紀錄存在你自己的裝置上，開發者沒有伺服器，也收不到你的資料。沒有廣告、沒有使用統計、不販售資料。只有下面列出的情況才會連到其他服務，而且除了檢查新版之外，都要你自己開啟或使用該功能才會發生。</p>
+
+  <h2>存在裝置上的資料</h2>
+  <ul>
+    <li>你輸入的飲食、體重、體脂率、運動、常吃組合、目標與設定，以及你選擇填寫的稱呼、身高、性別、出生年。</li>
+    <li>和 AI 的聊天文字與 AI 的估算結果。照片本身不會存進資料庫，只留一段無法還原成照片的指紋（SHA-256）。</li>
+    <li>你登入 Google 或 ChatGPT 後的登入權杖，存在作業系統提供的加密儲存區，不會放進備份檔。狐吃不會看到你的密碼。</li>
+  </ul>
+
+  <h2>什麼時候會送出資料</h2>
+  <div class="table"><table>
+    <tr><th>服務</th><th>什麼時候</th><th>送出什麼</th></tr>
+    <tr><td>Google 雲端硬碟</td><td>你登入 Google 並上傳備份，或開啟自動同步</td><td>一份包含上述紀錄的備份檔，存進你自己的雲端硬碟</td></tr>
+    <tr><td>OpenAI（ChatGPT）或 Anthropic（Claude）</td><td>你登入自己的訂閱，並使用食物分析、聊天、報告讀取、運動照片、訓練菜單或趨勢摘要</td><td>你當下送出的照片與文字。聊天另外附上昨天與今天的飲食、近期每日合計與平均、今天的運動、目標與你設定的飲食限制。趨勢摘要附上體重、體脂率、BMI 與營養的平均值</td></tr>
+    <tr><td>Open Food Facts</td><td>你掃描或輸入條碼，且自己的食品庫裡沒有</td><td>條碼號碼</td></tr>
+    <tr><td>GitHub</td><td>開啟 App 時檢查新版（可在「我的 → 關於」關閉）</td><td>只有版本查詢，不含你的任何資料</td></tr>
+  </table></div>
+  <p>和任何網路連線一樣，這些服務會看到你的 IP 位址，並依各自的隱私權政策處理資料。</p>
+
+  <h2>Google 使用者資料</h2>
+  <ul>
+    <li><strong>取得什麼：</strong>你的 Google 帳號電子郵件地址，以及雲端硬碟「應用程式資料」權限（<code>drive.appdata</code>）。這個權限只能存取狐吃自己建立的資料夾，看不到你的其他檔案。</li>
+    <li><strong>怎麼用：</strong>電子郵件只用來在 App 裡顯示目前連接哪個帳號；雲端硬碟權限只用來上傳、列出、下載與刪除狐吃的備份。</li>
+    <li><strong>存在哪裡：</strong>電子郵件與登入權杖存在你的裝置；備份存在你的雲端硬碟。開發者拿不到其中任何一項。</li>
+    <li><strong>分享：</strong>不會分享、轉讓或販售給任何人，不用於廣告，也不用於訓練 AI 模型。</li>
+    <li><strong>保留多久：</strong>自動同步只留最新 10 份備份，舊的會刪除。其餘保留到你刪除為止。</li>
+  </ul>
+  <p>狐吃對於從 Google API 取得之資訊的使用與轉移，遵守 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API 服務使用者資料政策</a>，包括其中的「限制使用」（Limited Use）規定。</p>
+
+  <h2>如何刪除</h2>
+  <ul>
+    <li><strong>裝置上的資料：</strong>可在 App 內逐筆刪除；要全部清除，請清除 App 資料或解除安裝（Windows 另外刪除 <code>%APPDATA%\Oufei\Huchi</code> 資料夾）。</li>
+    <li><strong>雲端備份：</strong>在 Google 雲端硬碟網頁版的「設定 → 管理應用程式」找到狐吃，選「刪除隱藏的應用程式資料」。</li>
+    <li><strong>取消授權：</strong>在 App 內登出，或到 <a href="https://myaccount.google.com/connections">Google 帳號的第三方連結</a> 移除狐吃。</li>
+  </ul>
+
+  <h2>其他</h2>
+  <ul>
+    <li>如果你開啟了 Android 系統的備份功能，系統會把狐吃的紀錄資料庫一起備份到你的 Google 帳號，方便換手機；登入權杖不包含在內。可在手機的系統設定關閉。</li>
+    <li>匯出的 JSON、CSV 檔沒有加密，請自行保管。</li>
+    <li>狐吃不是為 13 歲以下兒童設計的。</li>
+    <li>政策若有變更，會更新這一頁與生效日期；修改紀錄都公開在 GitHub。</li>
+  </ul>
+
+  <h2>聯絡</h2>
+  <p>請到 <a href="https://github.com/oufei0508/huchi/issues">GitHub Issues</a> 提出問題。那裡是公開的，請不要貼上個人資料。</p>
+
+  <div class="card" id="en" lang="en">
+    <h2 style="margin-top:.8em">Privacy Policy (English)</h2>
+    <p>Effective 22 December 2026. Applies to the Huchi (狐吃) app for Android and Windows.</p>
+    <p><strong>In short:</strong> your records stay on your own device. The developer runs no server and receives none of your data. There are no ads, no analytics and no sale of data.</p>
+    <h3>Stored on your device</h3>
+    <p>Food, weight, body-fat and workout records, goals, settings, optional profile details (name, height, sex, birth year), AI chat text and AI estimates. Photos are not kept in the database. Sign-in tokens are kept in the operating system's encrypted storage and are never part of a backup. Huchi never sees your passwords.</p>
+    <h3>When data leaves the device</h3>
+    <ul>
+      <li><strong>Google Drive</strong> – only after you sign in: a backup file of your records, saved to your own Drive.</li>
+      <li><strong>OpenAI or Anthropic</strong> – only when you use an AI feature with your own subscription: the photos and text you submit; for chat also recent meals, daily totals and averages, today's workouts, goals and dietary limits; for the trend summary also averages of weight, body fat, BMI and nutrition.</li>
+      <li><strong>Open Food Facts</strong> – the barcode number you look up.</li>
+      <li><strong>GitHub</strong> – a version check when the app starts (can be switched off); it contains none of your data.</li>
+    </ul>
+    <h3>Google user data</h3>
+    <p>Huchi requests your email address and the <code>drive.appdata</code> scope. The email address is only shown in the app so you know which account is connected. The Drive scope is only used to upload, list, download and delete Huchi's own backups in its app-specific folder; Huchi cannot access any other file. The email address and tokens stay on your device, the backups stay in your Drive, and the developer has access to neither. This data is not shared, transferred or sold, not used for advertising, and not used to train AI models. Automatic sync keeps the newest 10 backups.</p>
+    <p>Huchi's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <h3>Deleting your data</h3>
+    <p>Delete records in the app, or clear the app's data / uninstall it. Cloud backups: Google Drive on the web → Settings → Manage apps → Huchi → Delete hidden app data. Revoke access by signing out in the app or at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>.</p>
+    <h3>Other</h3>
+    <p>If Android's own system backup is on, the system also backs up Huchi's record database (without sign-in tokens) to your Google account; you can turn this off in the phone's settings. Exported files are not encrypted. Huchi is not directed to children under 13. Changes to this policy are published on this page.</p>
+    <h3>Contact</h3>
+    <p><a href="https://github.com/oufei0508/huchi/issues">GitHub Issues</a> (public – please do not post personal data).</p>
+  </div>
+</main>
+<footer>© 2026 Oufei · <a href="./">狐吃首頁</a></footer>
+</body>
+</html>
